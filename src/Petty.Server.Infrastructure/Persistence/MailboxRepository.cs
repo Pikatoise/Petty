@@ -6,12 +6,12 @@ using Petty.Server.Domain.Letters;
 
 namespace Petty.Server.Infrastructure.Persistence;
 
-public sealed class MailboxRepository(ServerDbContext database): IMailboxRepository
+public sealed class MailboxRepository(ServerDbContext database) : IMailboxRepository
 {
     public async Task<MailboxVisit?> GetNextAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var available = GetAvailableLetters(userId);
-        var firstSender = GetFirstSender(available);
+        IQueryable<Letter> available = GetAvailableLetters(userId);
+        IQueryable<Guid> firstSender = GetFirstSender(available);
 
         return await LoadVisitAsync(available, firstSender, cancellationToken);
     }
