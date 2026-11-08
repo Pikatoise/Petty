@@ -57,7 +57,6 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
         {
             block.HasKey(value => new { value.BlockerId, value.BlockedId });
             block.HasOne<ApplicationUser>().WithMany().HasForeignKey(value => value.BlockerId).OnDelete(DeleteBehavior.Restrict);
-            block.HasOne<ApplicationUser>().WithMany().HasForeignKey(value => value.BlockedId).OnDelete(DeleteBehavior.Restrict);
             block.ToTable("UserBlocks", table => table.HasCheckConstraint("CK_UserBlocks_DifferentUsers", "\"BlockerId\" <> \"BlockedId\""));
         });
         builder.Entity<ApplicationUser>(user =>
@@ -79,7 +78,7 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options)
     public async Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
         new UnitOfWorkTransaction(await Database.BeginTransactionAsync(cancellationToken));
 
-    private sealed class UnitOfWorkTransaction(IDbContextTransaction transaction) : IUnitOfWorkTransaction
+    private sealed class UnitOfWorkTransaction(IDbContextTransaction transaction): IUnitOfWorkTransaction
     {
         public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
         public ValueTask DisposeAsync() => transaction.DisposeAsync();
