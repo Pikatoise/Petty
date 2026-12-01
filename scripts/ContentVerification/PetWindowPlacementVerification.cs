@@ -4,6 +4,7 @@ using Petty.App.Desktop;
 using Petty.App.Sprites;
 using Petty.App.Views;
 using Petty.Core.Diagnostics;
+using Petty.Core.Domain;
 
 internal static partial class Program
 {
@@ -59,12 +60,63 @@ internal static partial class Program
             Require(DesktopWindowService.PlaceAt(handle, 400, 500, 256, 256), "External-move verification failed.");
             window.MoveTo(101, 999);
             Require(window.PlacementRect.Left == 101, "An external native move was not repaired.");
+
+            CheckReactionAndBowlLayer(window, log);
         }
         finally
         {
             source.RemoveHook(CountPlacement);
             window.Close();
         }
+    }
+
+    private static void CheckReactionAndBowlLayer(PetWindow pet, IAppLog log)
+    {
+        var bowl = new PropWindow(PropImage.Load(System.IO.Path.Combine(EmbeddedContent.Sprites, "bowl-empty.png")), true, log);
+        var reaction = new ActionRewardWindow(log);
+        try
+        {
+            const int left = -10000;
+            pet.SetSpriteScale(1);
+            pet.MoveTo(left, -9700);
+            pet.Show();
+            bowl.Show();
+            nint bowlHandle = bowl.Handle;
+            DesktopWindowService.PlaceAbove(bowlHandle, pet.Handle);
+            Require(IsAbove(bowlHandle, pet.Handle),
+                "The bowl was not placed in front of the pet.");
+            DesktopWindowService.PlaceBehind(bowlHandle, pet.Handle);
+            Require(IsAbove(pet.Handle, bowlHandle),
+                "The eating pet did not cover the bowl.");
+
+            var bounds = new ScreenRect(left, -10000, 1280, 720);
+            reaction.Start("Happiness +5", TimeSpan.Zero, pet, bounds);
+            nint handle = new WindowInteropHelper(reaction).Handle;
+            Require(reaction.IsVisible && DesktopWindowService.GetScreenRect(handle).Left == left,
+                "The reward was cut off at the left edge.");
+            reaction.Place(TimeSpan.FromSeconds(2), pet, bounds);
+            Require(!reaction.IsVisible, "The reward remained visible after its lifetime.");
+        }
+        finally
+        {
+            reaction.Close();
+            bowl.Close();
+        }
+    }
+
+    private static bool IsAbove(nint upper, nint lower)
+    {
+        for (nint handle = NativeMethods.GetWindow(upper, NativeMethods.GwHwndNext);
+             handle != 0;
+             handle = NativeMethods.GetWindow(handle, NativeMethods.GwHwndNext))
+        {
+            if (handle == lower)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private sealed class PlacementVerificationLog : IAppLog

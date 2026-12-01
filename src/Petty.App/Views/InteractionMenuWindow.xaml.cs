@@ -61,17 +61,7 @@ public partial class InteractionMenuWindow : Window
         }
     }
 
-    public void PlaceAbovePet(IntPtr petHandle)
-    {
-        nint previous = NativeMethods.GetWindow(petHandle, NativeMethods.GwHwndPrev);
-        if (previous == _handle)
-        {
-            return;
-        }
-
-        NativeMethods.SetWindowPos(_handle, previous, 0, 0, 0, 0,
-            NativeMethods.SwpNoMove | NativeMethods.SwpNoSize | NativeMethods.SwpNoActivate);
-    }
+    public void PlaceAbovePet(IntPtr petHandle) => DesktopWindowService.PlaceAbove(_handle, petHandle);
 
     public void Place(ScreenRect rect)
     {

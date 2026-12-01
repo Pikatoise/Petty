@@ -1,6 +1,3 @@
-using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
-using System.Text.Json;
 using Petty.Core.Assets;
 
 namespace Petty.Assets;
@@ -87,54 +84,5 @@ public static class BreedPackBuilder
                 Console.WriteLine($"Generated {id}.");
             }
         }
-    }
-
-    public static void WritePreview(BreedDesign[] breeds, string directory, bool mail = false)
-    {
-        Directory.CreateDirectory(directory);
-        // Five coats per row, full-size 3x display. This is preview UI, not sprite data.
-        using var board = new Bitmap(1120, breeds.Length * 170 + 70);
-        using var g = Graphics.FromImage(board);
-        using var title = new Font("Consolas", 17, FontStyle.Bold);
-        using var label = new Font("Consolas", 10);
-        using var brush = new SolidBrush(Color.FromArgb(236, 228, 208));
-        g.Clear(Color.FromArgb(30, 34, 44));
-        g.DrawString(mail ? "PETTY / 40 MAIL APPEARANCES" : "PETTY / 8 BREEDS / 40 COATS", title, brush, 20, 15);
-        g.InterpolationMode = InterpolationMode.NearestNeighbor;
-        g.PixelOffsetMode = PixelOffsetMode.Half;
-        for (int row = 0; row < breeds.Length; row++)
-        {
-            BreedDesign breed = breeds[row];
-            int top = 60 + row * 170;
-            g.DrawString(breed.Name, label, brush, 20, top + 6);
-            for (int col = 0; col < breed.Coats.Length; col++)
-            {
-                CoatDesign coat = breed.Coats[col];
-                using var stream = new MemoryStream(BreedSpriteRenderer.Render(breed, coat, mail ? "mail-idle" : "idle", 0).ToPngBytes());
-                using var frame = Image.FromStream(stream);
-                g.DrawImage(frame, new Rectangle(175 + col * 185, top - 10, 160, 160));
-                g.DrawString(coat.Id, label, brush, 182 + col * 185, top + 140);
-            }
-        }
-        board.Save(Path.Combine(directory, mail ? "mail-overview.png" : "breeds-overview.png"), ImageFormat.Png);
-        var variants = breeds.SelectMany(b => b.Coats.Select(c => new
-        {
-            id = b.Id + "-" + c.Id,
-            species = b.Species,
-            png = "data:image/png;base64," + Convert.ToBase64String(Build(b, c, mail).Atlas.ToPngBytes()),
-        }));
-        string template = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "preview.template.html"));
-        if (mail)
-        {
-            template = template.Replace("SPRITE PREVIEW", "MAIL SPRITE PREVIEW")
-                .Replace("all nine runtime clips", "four prebuilt mail clips");
-        }
-        int start = 0;
-        var clips = (mail ? MailClips : Clips).Select(c => { int index = start; start += c.Frames; return new { name = c.Name, frames = c.Frames, fps = c.Fps, start = index }; }).ToArray();
-        File.WriteAllText(Path.Combine(directory, mail ? "mail-preview.html" : "preview.html"), template.Replace("/*MANIFEST*/", JsonSerializer.Serialize(new
-        {
-            clips,
-            variants
-        })));
     }
 }

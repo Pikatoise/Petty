@@ -6,7 +6,6 @@ string outputDirectory = "assets/sprites";
 bool verifyOnly = false;
 bool regenerate = false;
 string? packDirectory = null;
-string? previewDirectory = null;
 for (int i = 0; i < args.Length; i++)
 {
     switch (args[i])
@@ -23,11 +22,8 @@ for (int i = 0; i < args.Length; i++)
         case "--pack" when i + 1 < args.Length:
             packDirectory = args[++i];
             break;
-        case "--preview" when i + 1 < args.Length:
-            previewDirectory = args[++i];
-            break;
         case "-h" or "--help":
-            Console.WriteLine("Petty.Assets [--out directory] [--verify|--regenerate] [--pack directory] [--preview directory]");
+            Console.WriteLine("Petty.Assets [--out directory] [--verify|--regenerate] [--pack directory]");
             return 0;
         default:
             Console.Error.WriteLine($"Unknown argument: {args[i]}");
@@ -77,12 +73,6 @@ try
     {
         BreedPackBuilder.Generate(breeds, outputDirectory, regenerate);
         BreedPackBuilder.Generate(breeds, outputDirectory, regenerate, mail: true);
-    }
-
-    if (previewDirectory is not null)
-    {
-        BreedPackBuilder.WritePreview(breeds, previewDirectory);
-        BreedPackBuilder.WritePreview(breeds, previewDirectory, mail: true);
     }
 
     bool passed = shared.All(File.Exists);

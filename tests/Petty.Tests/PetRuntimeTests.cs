@@ -108,6 +108,63 @@ public class PetRuntimeTests
     }
 
     [Fact]
+    public void RewardsReportActualCappedGainsAfterCompletedActions()
+    {
+        PetRuntime meal = CreateRuntime(satiety: 25, bowlFood: 2.5);
+        PetRuntime play = CreateRuntime(satiety: 80, happiness: 95);
+        var rewards = new List<ActionReward>();
+        meal.RewardEarned += (_, reward) => rewards.Add(reward);
+        play.RewardEarned += (_, reward) => rewards.Add(reward);
+
+        meal.Update(TimeSpan.FromMilliseconds(200), Now);
+        meal.NotifyArrived();
+        Assert.Empty(rewards);
+        meal.Update(TimeSpan.FromSeconds(1), Now);
+        Assert.True(play.RequestPlay());
+        play.Update(TimeSpan.FromSeconds(10), Now);
+
+        Assert.Equal([new ActionReward(PetActivity.Eating, 5), new ActionReward(PetActivity.Playing, 5)], rewards);
+    }
+
+    [Fact]
+    public void BondPersistsDailyCareAndIgnoresAbandonedPlay()
+    {
+        PetRuntime runtime = CreateRuntime(satiety: 90);
+        Assert.True(runtime.RequestPlay());
+        runtime.Behavior.CancelInteraction();
+        Assert.Equal(0, runtime.Snapshot.Bond.Points);
+        Assert.True(runtime.RequestPlay());
+        runtime.Update(TimeSpan.FromSeconds(10), Now);
+        Assert.Equal(1, runtime.Snapshot.Bond.Points);
+
+        DateTimeOffset tomorrow = Now.AddDays(1);
+        runtime = PetRuntime.Restore(runtime.ToSnapshot(), Tuning(), Now);
+        Assert.True(runtime.RequestPlay());
+        runtime.Update(TimeSpan.FromSeconds(10), Now);
+        Assert.Equal(1, runtime.Snapshot.Bond.Points);
+        Assert.True(runtime.RequestPlay());
+        runtime.Update(TimeSpan.FromSeconds(10), tomorrow);
+        Assert.Equal(2, runtime.Snapshot.Bond.Points);
+    }
+
+    [Fact]
+    public void FamiliarPetInvitesPlayAndRespectsCooldown()
+    {
+        PetRuntime old = CreateRuntime(satiety: 90, happiness: 60);
+        old.Snapshot.Bond = new(PetBond.Familiar, default, default);
+        var runtime = PetRuntime.Restore(old.ToSnapshot(), Tuning(), Now);
+        var cues = new List<PetInitiative>();
+        runtime.Initiative += (_, cue) => cues.Add(cue);
+
+        runtime.Update(TimeSpan.FromSeconds(45), Now);
+        runtime.Update(TimeSpan.FromMinutes(7), Now.AddMinutes(7));
+        Assert.Equal([PetInitiative.Play], cues);
+        Assert.Equal(PetActivity.Idle, runtime.Behavior.State);
+        runtime.Update(TimeSpan.FromMinutes(1), Now.AddMinutes(8));
+        Assert.Equal([PetInitiative.Play, PetInitiative.Play], cues);
+    }
+
+    [Fact]
     public void RefillBowlAddsAFixedPortionAndRespectsCapacity()
     {
         PetRuntime runtime = CreateRuntime();

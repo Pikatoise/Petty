@@ -259,6 +259,19 @@ public static class DesktopWindowService
             NativeMethods.SwpNoZOrder | NativeMethods.SwpNoActivate);
     }
 
+    public static void PlaceAbove(nint window, nint reference)
+    {
+        nint previous = NativeMethods.GetWindow(reference, NativeMethods.GwHwndPrev);
+        if (previous != window)
+        {
+            PlaceBehind(window, previous);
+        }
+    }
+
+    public static void PlaceBehind(nint window, nint reference) =>
+        NativeMethods.SetWindowPos(window, reference, 0, 0, 0, 0,
+            NativeMethods.SwpNoMove | NativeMethods.SwpNoSize | NativeMethods.SwpNoActivate);
+
     /// <summary>
     /// Parent window when the pet has been reparented into the shell; <see cref="IntPtr.Zero"/>
     /// for a normal top-level window. <c>GetParent</c> alone is not enough because it

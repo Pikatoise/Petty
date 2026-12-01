@@ -11,6 +11,10 @@ public sealed class PetRuntime
 {
     private PetTuning _tuning;
     private TimeSpan _biteTimer;
+    private double _reward;
+    private TimeSpan _initiativeCountdown = PetTuning.FirstInitiativeDelay;
+    private bool _checkedIn;
+    private bool _greeted;
 
     private PetRuntime(PetSnapshot snapshot, PetTuning tuning, Random? random)
     {
@@ -19,6 +23,30 @@ public sealed class PetRuntime
         Needs = snapshot.Needs;
         Bowl = new Bowl(snapshot.BowlFood, tuning.BowlCapacity);
         Behavior = new PetBehaviorMachine(tuning, random);
+        Behavior.Transitioned += (_, transition) =>
+        {
+            double amount = _reward;
+            _reward = 0;
+            _biteTimer = TimeSpan.Zero;
+            CareActivity care = transition.Reason switch
+            {
+                "fed" or "bowl-emptied" or "eat-timeout" when transition.From == PetActivity.Eating && amount > 0 => CareActivity.Meal,
+                "play-finished" => CareActivity.Play,
+                "pet-finished" => CareActivity.Petting,
+                _ => CareActivity.None,
+            };
+            if (care == CareActivity.None)
+            {
+                return;
+            }
+
+            Snapshot.Bond = Snapshot.Bond.CompleteCare(LastUpdatedUtc, care);
+            _initiativeCountdown = PetTuning.InitiativeCooldown;
+            if (amount > 0 && transition.From is PetActivity.Playing or PetActivity.Eating)
+            {
+                RewardEarned?.Invoke(this, new(transition.From, amount));
+            }
+        };
         LastUpdatedUtc = snapshot.LastUpdatedUtc;
     }
 
@@ -56,6 +84,9 @@ public sealed class PetRuntime
     {
         get;
     }
+
+    public event EventHandler<ActionReward>? RewardEarned;
+    public event EventHandler<PetInitiative>? Initiative;
 
     public DateTimeOffset LastUpdatedUtc
     {
@@ -111,6 +142,7 @@ public sealed class PetRuntime
             delta = _tuning.MaxOfflineSpan;
         }
 
+        LastUpdatedUtc = nowUtc;
         Needs = Needs.Advance(delta, _tuning);
         PetActivity previous = Behavior.State;
         TimeSpan remaining = previous switch
@@ -125,7 +157,9 @@ public sealed class PetRuntime
             double happiness = previous is PetActivity.Playing ? _tuning.PlayHappinessGain : _tuning.PetHappinessGain;
             double satiety = previous is PetActivity.Playing ? _tuning.PlaySatietyCost : _tuning.PetSatietyCost;
             double fraction = actionSeconds / Math.Max(0.001, duration.TotalSeconds);
+            double before = Needs.Happiness;
             Needs = Needs.AddHappiness(happiness * fraction).AddSatiety(-satiety * fraction);
+            _reward += Needs.Happiness - before;
         }
         Behavior.Update(delta, Needs, Bowl);
 
@@ -143,7 +177,9 @@ public sealed class PetRuntime
                     }
 
                     double share = Math.Min(1, consumed / _tuning.EatFoodPerBite);
+                    double before = Needs.Satiety;
                     Needs = Needs.AddSatiety(_tuning.EatSatietyPerBite * share);
+                    _reward += Needs.Satiety - before;
                 }
 
                 if (!Bowl.HasFood)
@@ -158,7 +194,48 @@ public sealed class PetRuntime
                 break;
         }
 
-        LastUpdatedUtc = nowUtc;
+        UpdateInitiative(previous == Behavior.State ? delta : TimeSpan.Zero);
+    }
+
+    private void UpdateInitiative(TimeSpan delta)
+    {
+        if (!Behavior.CanPlay || delta <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        _initiativeCountdown = _initiativeCountdown > delta ? _initiativeCountdown - delta : TimeSpan.Zero;
+        if (_initiativeCountdown > TimeSpan.Zero)
+        {
+            return;
+        }
+
+        bool hungry = Needs.IsHungry(_tuning);
+        PetInitiative? initiative = null;
+        if (hungry && !Bowl.HasFood)
+        {
+            initiative = PetInitiative.Food;
+        }
+        else if (!hungry && Snapshot.Bond.Points >= PetBond.Close && !_greeted)
+        {
+            _greeted = true;
+            initiative = PetInitiative.Greeting;
+        }
+        else if (!hungry && Snapshot.Bond.Points >= PetBond.Familiar && Needs.Happiness <= PetTuning.PlayInvitationHappiness)
+        {
+            initiative = PetInitiative.Play;
+        }
+        else if (!hungry && !_checkedIn && !_greeted)
+        {
+            _checkedIn = true;
+            initiative = PetInitiative.CheckIn;
+        }
+
+        if (initiative is { } cue)
+        {
+            _initiativeCountdown = PetTuning.InitiativeCooldown;
+            Initiative?.Invoke(this, cue);
+        }
     }
 
     public bool RequestPlay() => Behavior.RequestPlay();
@@ -196,4 +273,14 @@ public sealed class PetRuntime
         Snapshot.SchemaVersion = PetSnapshot.CurrentSchemaVersion;
         return Snapshot;
     }
+}
+
+public readonly record struct ActionReward(PetActivity Activity, double Amount);
+
+public enum PetInitiative
+{
+    Food,
+    Play,
+    Greeting,
+    CheckIn,
 }

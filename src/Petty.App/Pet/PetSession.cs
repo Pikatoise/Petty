@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Petty.App.Desktop;
@@ -40,6 +41,7 @@ public sealed class PetSession : IDisposable
     private readonly DispatcherTimer _simulationTimer;
     private readonly DispatcherTimer _hoverTimer;
     private InteractionMenuWindow? _menu;
+    private ActionRewardWindow? _reward;
     private int _menuAnchorX;
     private TimeSpan _sceneStarted;
     private TimeSpan _sceneDuration;
@@ -183,10 +185,13 @@ public sealed class PetSession : IDisposable
         _started = true;
 
         _runtime.Behavior.Transitioned += OnBehaviorTransition;
+        _runtime.RewardEarned += OnRewardEarned;
+        _runtime.Initiative += OnInitiative;
 
         _surface.Load();
         UpdateSpriteScale();
         _props.ApplyBowlPosition(_runtime.Snapshot.Placement);
+        ApplyBowlLayer();
 
         _menu = new InteractionMenuWindow(_log);
         _menu.SetLetterEnabled(_letterAvailable);
@@ -224,6 +229,7 @@ public sealed class PetSession : IDisposable
         }
 
         _exitRequested = true;
+        _reward?.Hide();
         _bowlDisplay.Stop();
         TimeSpan exitAt = Timestamp();
         _exitStarted = _clock.Read(exitAt);
@@ -250,6 +256,9 @@ public sealed class PetSession : IDisposable
 
         HideInteractionMenu();
         _menu?.Attach(_window.Attachment.Mode, _window.Handle);
+        _reward?.Hide();
+        _reward?.Attach(_window.Attachment.Mode);
+        ApplyBowlLayer();
         ApplySurfaceChange(_surface.Poll());
     }
 
@@ -274,6 +283,9 @@ public sealed class PetSession : IDisposable
         _hoverTimer.Tick -= OnPointerChanged;
 
         _runtime.Behavior.Transitioned -= OnBehaviorTransition;
+        _runtime.RewardEarned -= OnRewardEarned;
+        _runtime.Initiative -= OnInitiative;
+        _reward?.Close();
         _window.PetClicked -= OnPetClicked;
         _window.PointerChanged -= OnPointerChanged;
         _window.GeometryChanged -= OnWindowGeometryChanged;
@@ -357,6 +369,10 @@ public sealed class PetSession : IDisposable
         }
 
         UpdateScene();
+        if (_reward?.IsVisible == true)
+        {
+            _reward.Place(realElapsed, _window, _surface.PrimaryDisplay?.Bounds);
+        }
 
         if (_menu?.IsVisible == true)
         {
@@ -373,7 +389,7 @@ public sealed class PetSession : IDisposable
     /// </summary>
     private void SyncFrameInterval()
     {
-        bool busy = _runtime.Behavior.State is PetActivity.Playing or PetActivity.Petting || _motion.IsMoving || _surface.IsFloorMoving || _props.IsBowlMoving || _menu?.IsVisible == true;
+        bool busy = _runtime.Behavior.State is PetActivity.Playing or PetActivity.Petting || _motion.IsMoving || _surface.IsFloorMoving || _props.IsBowlMoving || _menu?.IsVisible == true || _reward?.IsVisible == true;
         double fps = _animation.CurrentClip?.FramesPerSecond ?? 0;
 #if DEBUG
         fps *= _debugTimeScale;
@@ -471,6 +487,10 @@ public sealed class PetSession : IDisposable
         _log.Info($"Behaviour {transition.From} -> {transition.To} ({transition.Reason}).");
 
         _bowl.SetDraggingEnabled(transition.To is not (PetActivity.Eating or PetActivity.Exiting));
+        if (transition.From == PetActivity.Eating || transition.To == PetActivity.Eating)
+        {
+            ApplyBowlLayer();
+        }
         if (transition.To is PetActivity.Eating)
         {
             _props.ApplyBowlPosition(_runtime.Snapshot.Placement);
@@ -565,6 +585,49 @@ public sealed class PetSession : IDisposable
             HasEntered = true;
             EnteringCompleted?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    private void ApplyBowlLayer()
+    {
+        if (_runtime.Behavior.State == PetActivity.Eating)
+        {
+            DesktopWindowService.PlaceBehind(_bowl.Handle, _window.Handle);
+        }
+        else
+        {
+            DesktopWindowService.PlaceAbove(_bowl.Handle, _window.Handle);
+        }
+    }
+
+    private void OnRewardEarned(object? sender, ActionReward reward)
+    {
+        string key = reward.Activity == PetActivity.Eating ? "RewardSatiety" : "RewardHappiness";
+        string amount = reward.Amount.ToString(reward.Amount < 0.1 ? "0.##" : "0.#", CultureInfo.CurrentCulture);
+        if (reward.Amount < 0.005)
+        {
+            amount = "<" + 0.01.ToString(CultureInfo.CurrentCulture);
+        }
+        ShowReaction(string.Format(CultureInfo.CurrentCulture, Localization.Text(key), amount));
+    }
+
+    private void OnInitiative(object? sender, PetInitiative initiative)
+    {
+        if (_menu?.IsVisible != true)
+        {
+            ShowReaction(Localization.Text("Initiative" + initiative));
+        }
+    }
+
+    private void ShowReaction(string caption)
+    {
+        if (_reward is null)
+        {
+            _reward = new ActionRewardWindow(_log);
+            _reward.Attach(_window.Attachment.Mode);
+        }
+
+        _reward.Start(caption, _clock.Read(Timestamp()), _window, _surface.PrimaryDisplay?.Bounds);
+        SyncFrameInterval();
     }
 
     private void OnFrameChanged(object? sender, EventArgs e)

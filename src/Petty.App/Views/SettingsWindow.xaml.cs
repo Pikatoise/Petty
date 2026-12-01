@@ -23,6 +23,7 @@ public partial class SettingsWindow : Window
     private readonly DispatcherTimer _nameSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private string _savedName;
     private bool _ready;
+    private PetBond _bond;
 
     internal SettingsWindow(string petName, string species, string breed, Localization localization, IAppLog log)
     {
@@ -62,6 +63,18 @@ public partial class SettingsWindow : Window
 
     public event EventHandler? TutorialRequested;
     public event EventHandler? AccountRequested;
+
+    internal void UpdateBond(PetBond bond)
+    {
+        _bond = bond;
+        string key = bond.Points switch
+        {
+            >= PetBond.Close => "BondClose",
+            >= PetBond.Familiar => "BondFamiliar",
+            _ => "BondNew",
+        };
+        BondText.Text = string.Format(Text(key), bond.Points, PetBond.Close);
+    }
 
     private void OnAccount(object sender, RoutedEventArgs e) => AccountRequested?.Invoke(this, EventArgs.Empty);
 
@@ -140,6 +153,7 @@ public partial class SettingsWindow : Window
             _localization.SetLanguage(item.Tag as string == "system" ? null : item.Tag as string);
             ProgramStatusText.Text = string.Empty;
             UpdateAppearance();
+            UpdateBond(_bond);
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or NotSupportedException)
         {

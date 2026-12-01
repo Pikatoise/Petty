@@ -20,8 +20,8 @@ internal static partial class Program
         Directory.CreateDirectory(output);
         var problems = new List<string>();
         string embedded = EmbeddedContent.Sprites;
-        Require(Directory.GetFiles(Path.Combine(embedded, "packs"), "*.json", SearchOption.AllDirectories).Length == 40,
-            "Embedded release must contain forty metadata files.");
+        Require(Directory.GetFiles(Path.Combine(embedded, "packs"), "*.json", SearchOption.AllDirectories).Length == 120,
+            "Embedded release must contain 120 metadata files.");
         foreach (string metadata in Directory.EnumerateFiles(Path.Combine(embedded, "packs"), "*.json", SearchOption.AllDirectories))
         {
             SpriteSheet bundled = SpriteSheetLoader.Load(Path.GetDirectoryName(metadata)!, Path.GetFileNameWithoutExtension(metadata));
@@ -35,8 +35,8 @@ internal static partial class Program
             EmbeddedContent.Licenses.Contains("2026 \"Petty\"", StringComparison.Ordinal), "Embedded license notices are missing.");
         IReadOnlyList<SpriteVariant> variants = SpriteAssetLocator.Discover(reportProblem: problems.Add);
         Require(problems.Count == 0, string.Join("; ", problems));
-        Require(variants.Count == 40, $"Expected 40 discovered coats, got {variants.Count}.");
-        Require(variants.GroupBy(v => v.BreedId).Count() == 8, "Expected 8 breeds.");
+        Require(variants.Count == 120, $"Expected 120 discovered coats, got {variants.Count}.");
+        Require(variants.GroupBy(v => v.BreedId).Count() == 24, "Expected 24 breeds.");
         var silhouettes = new HashSet<string>();
         var atlasHashes = new HashSet<string>();
         int frameCount = 0;
@@ -86,7 +86,7 @@ internal static partial class Program
                 Require(silhouettes.Add(Convert.ToHexString(SHA256.HashData(mask))), "Breeds share the same silhouette.");
             }
         }
-        Require(silhouettes.Count == 8 && frameCount == 2560, "Unexpected silhouette/frame count.");
+        Require(silhouettes.Count == 24 && frameCount == 7680, "Unexpected silhouette/frame count.");
         Require(SpriteAssetLocator.FindSharedDirectory() is not null, "Shared props missing.");
         PlayPreview.Write(variants, output);
 
@@ -111,7 +111,7 @@ internal static partial class Program
             for (int s = 0; s < species.Items.Count; s++)
             {
                 species.SelectedIndex = s;
-                Require(breeds.Items.Count == 4, "Creator must expose four breeds per species.");
+                Require(breeds.Items.Count == (s == 0 ? 11 : 13), "Creator must expose all eleven cats and thirteen dogs.");
                 for (int b = 0; b < breeds.Items.Count; b++)
                 {
                     breeds.SelectedIndex = b;
@@ -167,7 +167,7 @@ internal static partial class Program
             }
         }
 
-        Console.WriteLine($"CONTENT VERIFIED: 40 mail atlases / 1440 mail frames, 40 runtime atlases, {frameCount} frozen/hit-tested frames, 8 unique silhouettes, 16 localized creator previews, coat cycling/wrapping, existing-coat recreation, localized tutorial and online windows, quota recovery and snapshot reads, deterministic PNGs.");
+        Console.WriteLine($"CONTENT VERIFIED: 120 mail atlases / 4320 mail frames, 120 runtime atlases, {frameCount} frozen/hit-tested frames, 24 unique silhouettes, 48 localized creator previews, coat cycling/wrapping, existing-coat recreation, localized tutorial and online windows, quota recovery and snapshot reads, deterministic PNGs.");
     }
 
     private static void Render(Window window, string path)

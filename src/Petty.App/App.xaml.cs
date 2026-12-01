@@ -530,6 +530,7 @@ public partial class App : Application
         }
 
         _settings = new SettingsWindow(_runtime.Snapshot.PetName, _variants.FirstOrDefault(v => v.AssetId == _runtime.Snapshot.AssetId)?.SpeciesId ?? "cat", _runtime.Snapshot.BreedId, _localization!, _log!);
+        _settings.UpdateBond(_runtime.Snapshot.Bond);
         _settings.RenameRequested += OnRenameRequested;
         _settings.NewPetRequested += OnNewPetRequested;
         _settings.AccountRequested += (_, _) => ShowOnlineAccount();
@@ -726,7 +727,14 @@ public partial class App : Application
 #endif
     }
 
-    private void OnSessionStateChanged(object? sender, string reason) => SaveState(reason);
+    private void OnSessionStateChanged(object? sender, string reason)
+    {
+        SaveState(reason);
+        if (_runtime is not null)
+        {
+            _settings?.UpdateBond(_runtime.Snapshot.Bond);
+        }
+    }
     private void OnLetterRequested(object? sender, EventArgs e) => _onlineWindows?.ShowCompose();
     private void OnHomeEntered(object? sender, EventArgs e) => _postman?.SetHomeReady(true);
 

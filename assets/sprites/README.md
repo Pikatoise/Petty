@@ -1,9 +1,15 @@
 # Production sprite packs
 
-Eight owner-approved breeds, five coats each: 40 original procedural pixel-art atlases.
+Twenty-four breeds, five coats each: 120 original procedural pixel-art atlases.
 See `../breed-designs.json` for anatomy, palettes, markings and ordering. The first coat
 of each breed is its creator default; the wizard offers species and breed, with left/right
 arrows below the preview to cycle coats. Runtime restores the selected stable asset ID.
+
+The collection includes the entire 2025 registration top ten from each registry,
+with the original breeds retained for existing saves. CFA published its list in 2026.
+The rankings describe pedigreed registrations in each registry.
+[CFA cat rankings](https://cfa.org/cat-talk/most-popular-breeds-for-2026/)
+[AKC dog rankings](https://www.akc.org/expert-advice/dog-breeds/most-popular-dog-breeds-2025/)
 
 ## Files and format
 
@@ -44,7 +50,6 @@ Run from the repository root on Windows with .NET 10:
 dotnet run --project src/Petty.Assets -c Release -- --regenerate
 dotnet run --project src/Petty.Assets -c Release -- --verify
 dotnet run --project src/Petty.Assets -c Release -- --verify --pack assets/sprites/packs/siamese
-dotnet run --project src/Petty.Assets -c Release -- --preview artifacts/verification/preview
 dotnet run --project scripts/ContentVerification -c Release
 ```
 
@@ -52,10 +57,8 @@ Normal generation creates missing atlas pairs. Use `--regenerate` after editing 
 configurations or renderer code. Valid handcrafted packs can be supplied unchanged in the
 same metadata format; runtime never runs the generator. Pack validation accepts the old
 three-coat pack format as well as the current five-coat format. New repository packs are
-covered by tests enforcing exactly eight breeds and forty variants.
+covered by tests enforcing exactly twenty-four breeds and 120 variants.
 
-`--preview` writes a coat overview and standalone animated HTML with embedded images.
-Open `artifacts/verification/preview/preview.html` in a local browser to inspect clips and frames.
 PNG DPI metadata is fixed at 96 for repeatability across console/WPF rendering contexts.
 
 ## Runtime and compatibility
@@ -76,7 +79,7 @@ saving keeps the previous JSON backup. Other missing appearances retain the reco
 
 ## Mail sprite packs
 
-`mail-packs/<breed-id>/<asset-id>-mail.png` and matching JSON contain the 40
+`mail-packs/<breed-id>/<asset-id>-mail.png` and matching JSON contain the 120
 prebuilt visitor appearances. These compact 512?320 atlases use the same 64?64
 cells, 2? logical pixel grid, binary alpha and ground row 53 as regular pets.
 They contain 36 frames; the four unused cells remain transparent.
@@ -92,7 +95,6 @@ The leather satchel and envelope emblem are baked into each breed's body pose
 at asset generation time. Sitting folds the rear legs; exit first rises from the
 seated pose, then walks. No runtime composition or image generation is needed.
 The normal generation/verification commands cover both regular and mail packs.
-`--preview` also writes `mail-overview.png` and `mail-preview.html`.
 
 Mail packs are embedded in Desktop by the existing extraction scheme, but kept
 outside `packs/` so they never appear in the creator or replace a local pet.

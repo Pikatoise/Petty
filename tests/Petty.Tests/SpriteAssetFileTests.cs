@@ -56,7 +56,7 @@ public class SpriteAssetFileTests
     public void ShippedPacksContainEightBreedsAndFortyValidCoats()
     {
         string[] paths = Directory.GetFiles(Path.Combine(SpriteDirectory, "packs"), "*.json", SearchOption.AllDirectories);
-        Assert.Equal(40, paths.Length);
+        Assert.Equal(120, paths.Length);
         var metadataList = new List<SpriteSheetMetadata>();
         foreach (string path in paths)
         {
@@ -73,10 +73,10 @@ public class SpriteAssetFileTests
             Assert.Equal(6, header.ColorType);
             metadataList.Add(metadata);
         }
-        Assert.Equal(40, metadataList.Select(m => m.Character).Distinct().Count());
-        Assert.Equal(8, metadataList.Select(m => m.BreedId).Distinct().Count());
-        Assert.Equal(4, metadataList.Where(m => m.SpeciesId == "cat").Select(m => m.BreedId).Distinct().Count());
-        Assert.Equal(4, metadataList.Where(m => m.SpeciesId == "dog").Select(m => m.BreedId).Distinct().Count());
+        Assert.Equal(120, metadataList.Select(m => m.Character).Distinct().Count());
+        Assert.Equal(24, metadataList.Select(m => m.BreedId).Distinct().Count());
+        Assert.Equal(11, metadataList.Where(m => m.SpeciesId == "cat").Select(m => m.BreedId).Distinct().Count());
+        Assert.Equal(13, metadataList.Where(m => m.SpeciesId == "dog").Select(m => m.BreedId).Distinct().Count());
         foreach (IGrouping<string?, SpriteSheetMetadata> breed in metadataList.GroupBy(m => m.BreedId))
         {
             Assert.Equal(5, breed.Count());
