@@ -87,9 +87,10 @@ public sealed class PetSession : IDisposable
         ArgumentNullException.ThrowIfNull(displays);
         _log = log ?? throw new ArgumentNullException(nameof(log));
         _surface = new DesktopSurfaceController(displays, window.PhysicalWidth, log);
+        bool isDog = sheet.Metadata.SpeciesId == "dog";
         _props = new PetPropsController(bowl, ball, hand, _surface, window.PhysicalWidth,
             sheet.Metadata.PlayContactX ?? 58, sheet.Metadata.PlayContactY ?? 45, sheet.GroundRow,
-            sheet.Metadata.SpeciesId == "dog" ? 50 : 54);
+            eatMouthX: isDog ? 50 : 54, sleepHeadX: isDog ? 42 : 46);
         _bowlDisplay = new BowlDisplay(bowl, _surface, assetDirectory, window.Attachment.Mode, log);
         _bowlDropDuration = tuning.Sanitized().BowlDropDuration;
 
@@ -496,7 +497,11 @@ public sealed class PetSession : IDisposable
             _props.ApplyBowlPosition(_runtime.Snapshot.Placement);
         }
 
-        _animation.Play(PetAnimationMap.ClipFor(transition.To));
+        bool pettingWhileAsleep = transition is { From: PetActivity.Sleeping, To: PetActivity.Petting };
+        if (!pettingWhileAsleep)
+        {
+            _animation.Play(PetAnimationMap.ClipFor(transition.To));
+        }
         _menu?.SetPlayEnabled(_runtime.Behavior.CanPlay);
         if (transition.To is PetActivity.Playing or PetActivity.Petting or PetActivity.Eating or PetActivity.Exiting)
         {
@@ -539,15 +544,23 @@ public sealed class PetSession : IDisposable
                 _sceneStarted = SimulationTime(Timestamp());
                 _sceneDuration = _runtime.Behavior.InteractionDuration;
                 _sceneOrigin = _motion.X;
-                _sceneDirection = _motion.X < (WalkArea.Left + WalkArea.Right) / 2 ? 1 : -1;
-                _window.SetFacing(_sceneDirection < 0);
+                if (pettingWhileAsleep)
+                {
+                    _sceneDirection = _motion.Facing;
+                }
+                else
+                {
+                    _sceneDirection = _motion.X < (WalkArea.Left + WalkArea.Right) / 2 ? 1 : -1;
+                    _window.SetFacing(_sceneDirection < 0);
+                }
+
                 if (transition.To is PetActivity.Playing)
                 {
                     _props.ShowBall();
                 }
                 else
                 {
-                    _props.ShowHand();
+                    _props.ShowHand(_window.Handle);
                 }
 
                 UpdateScene();
@@ -799,7 +812,6 @@ public sealed class PetSession : IDisposable
         }
 
         double elapsed = (SimulationTime(Timestamp()) - _sceneStarted).TotalSeconds;
-        double progress = elapsed / Math.Max(0.001, _sceneDuration.TotalSeconds);
         if (activity is PetActivity.Playing)
         {
             if (_animation.CurrentClip is not { } clip)
@@ -814,7 +826,9 @@ public sealed class PetSession : IDisposable
         }
         else
         {
-            _props.UpdateScene(activity, _motion.X, _sceneDirection, progress);
+            double progress = elapsed / Math.Max(0.001, _sceneDuration.TotalSeconds);
+            bool sleeping = string.Equals(_animation.CurrentClip?.Name, PetAnimationMap.Sleep, StringComparison.OrdinalIgnoreCase);
+            _props.UpdateHand(_motion.X, _sceneDirection, progress, sleeping);
         }
     }
 

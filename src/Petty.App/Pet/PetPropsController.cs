@@ -19,12 +19,13 @@ internal sealed class PetPropsController
     private readonly int _contactY;
     private readonly int _groundRow;
     private readonly int _mouthX;
+    private readonly int _sleepHeadX;
     private double Scale => _petWidth / 64.0;
     private double PlayContactX => _contactX * Scale;
     private double EatMouthX => _mouthX * Scale;
 
     public PetPropsController(PropWindow bowl, PropWindow ball, PropWindow hand, DesktopSurfaceController surface, int petWidth,
-        int contactX, int contactY, int groundRow, int eatMouthX)
+        int contactX, int contactY, int groundRow, int eatMouthX, int sleepHeadX)
     {
         _bowl = bowl;
         _ball = ball;
@@ -32,6 +33,7 @@ internal sealed class PetPropsController
         _surface = surface;
         _petWidth = petWidth;
         _mouthX = eatMouthX;
+        _sleepHeadX = sleepHeadX;
         _contactX = contactX;
         _contactY = contactY;
         _groundRow = groundRow;
@@ -138,7 +140,11 @@ internal sealed class PetPropsController
         _ball.Hide();
         _hand.Hide();
     }
-    public void ShowHand() => _hand.Show();
+    public void ShowHand(IntPtr petHandle)
+    {
+        _hand.Show();
+        DesktopWindowService.PlaceAbove(_hand.Handle, petHandle);
+    }
 
     public double PlayContactLift => Math.Max(0, (_groundRow - _contactY) * Scale - _ball.PhysicalWidth * 0.44);
 
@@ -161,15 +167,16 @@ internal sealed class PetPropsController
         _ball.SetRotation(direction * pose.PropOffset / radius * 180 / Math.PI);
     }
 
-    public void UpdateScene(PetActivity activity, double petX, int direction, double progress)
+    public void UpdateHand(double petX, int direction, double progress, bool sleeping)
     {
-        (double PropOffset, double PropHeight) pose = ActionScene.Sample(activity, progress);
-        if (activity is PetActivity.Petting)
-        {
-            double head = petX + (direction > 0 ? _petWidth * 0.68 : _petWidth * 0.32);
-            double ratio = Scale / SpriteDisplayScale.ReferenceScale;
-            _hand.PlaceAt(head - _hand.PhysicalWidth / 2.0 + direction * pose.PropOffset * ratio,
-                Floor - 155 * ratio + pose.PropHeight * ratio);
-        }
+        (double offset, double height) = ActionScene.Sample(PetActivity.Petting, progress);
+        double headX = sleeping ? _sleepHeadX * Scale : _petWidth * 0.68;
+        double head = petX + (direction > 0 ? headX : _petWidth - headX);
+        double ratio = Scale / SpriteDisplayScale.ReferenceScale;
+        // The hand's bottom opaque pixels meet the sleeping head at sprite row 36.
+        const int sleepingHandTopRow = 23;
+        double lift = sleeping ? (_groundRow + 1 - sleepingHandTopRow) * Scale : 155 * ratio;
+        _hand.PlaceAt(head - _hand.PhysicalWidth / 2.0 + direction * offset * ratio,
+            Floor - lift + height * ratio);
     }
 }
