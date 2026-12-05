@@ -1,21 +1,15 @@
 # Production sprite packs
 
-Twenty-four breeds, five coats each: 120 original procedural pixel-art atlases.
-See `../breed-designs.json` for anatomy, palettes, markings and ordering. The first coat
-of each breed is its creator default; the wizard offers species and breed, with left/right
-arrows below the preview to cycle coats. Runtime restores the selected stable asset ID.
+Paths below are relative to `assets/sprites/` unless otherwise indicated.
 
-The collection includes the entire 2025 registration top ten from each registry,
-with the original breeds retained for existing saves. CFA published its list in 2026.
-The rankings describe pedigreed registrations in each registry.
-[CFA cat rankings](https://cfa.org/cat-talk/most-popular-breeds-for-2026/)
-[AKC dog rankings](https://www.akc.org/expert-advice/dog-breeds/most-popular-dog-breeds-2025/)
+The bundled catalog contains 120 regular atlases for 24 breeds with five coats
+each. [`assets/breed-designs.json`](../assets/breed-designs.json) defines anatomy,
+palettes, markings and ordering. The first coat of each breed is its creator default.
 
 ## Files and format
 
 `packs/<breed-id>/<breed-id>-<coat-id>.png` and its matching JSON form one variant.
-All sprite pixels are original C# artwork from Petty.Assets; no third-party pixels
-or AI-generated art are bundled. Breed/coat descriptions live in breed-designs.json.
+Petty.Assets generates the original pixel art in C#.
 All atlases are 512×512: eight columns and eight rows of 64×64 cells. Frames are
 row-major and clips occupy contiguous ranges; they need not start on a row boundary.
 Artwork uses a 32×32 logical grid expanded exactly 2×, binary alpha and ground row 53.
@@ -34,13 +28,12 @@ The app caches decoded frames and displays them with nearest-neighbour scaling.
 | exit | 8 | 10 | no |
 
 The head, ears, torso proportions and tail vary by breed. Coat markings are applied in
-local body-part coordinates, preserving identity across poses. Naturally solid/pointed
-coats follow the approved designs. Gait structure is shared; these are stylized procedural
-sprites requiring visual review, rather than artist-finished anatomical studies.
+local body-part coordinates, preserving identity across poses. Breeds share the
+gait structure. Review the rendered animations when changing the generator or designs.
 
-Props and icons remain separate root PNGs: five bowl levels (24×24), six pouring frames
+Props and icons are separate files at the root of `assets/sprites/`: five bowl levels (24×24), six pouring frames
 (24×32), ball and hand (16×16), tray icon (32×32), plus `petty.ico`.
-No interaction prop is baked into a regular pet frame. Shared prop pixels and interaction behavior are unchanged.
+Regular pet frames and interaction props are separate.
 
 ## Reproduce and verify
 
@@ -50,8 +43,10 @@ Run from the repository root on Windows with .NET 10:
 dotnet run --project src/Petty.Assets -c Release -- --regenerate
 dotnet run --project src/Petty.Assets -c Release -- --verify
 dotnet run --project src/Petty.Assets -c Release -- --verify --pack assets/sprites/packs/siamese
-dotnet run --project scripts/ContentVerification -c Release
 ```
+
+See [Desktop validation](desktop-validation.md#content-verification) for runtime
+and screenshot checks.
 
 Normal generation creates missing atlas pairs. Use `--regenerate` after editing design
 configurations or renderer code. Valid handcrafted packs can be supplied unchanged in the
@@ -72,16 +67,14 @@ User sprite roots at `<data-dir>/sprites/`, including nested packs, take precede
 bundled IDs. Duplicate IDs within a root, invalid metadata and malformed sheets are rejected.
 Existing recursive build/publish rules include every pack PNG/JSON.
 
-The original `cat-orange-white` art and its generator were retired at the owner's request.
-Old saved appearances explicitly migrate to `british-shorthair-blue` after that atlas
-successfully loads; name, needs, bowl and identity timestamps are retained. Normal atomic
-saving keeps the previous JSON backup. Other missing appearances retain the recovery flow.
+See [Desktop persistence](desktop-development.md#behavior-and-persistence) for
+legacy appearance migration and missing-appearance recovery.
 
 ## Mail sprite packs
 
 `mail-packs/<breed-id>/<asset-id>-mail.png` and matching JSON contain the 120
-prebuilt visitor appearances. These compact 512?320 atlases use the same 64?64
-cells, 2? logical pixel grid, binary alpha and ground row 53 as regular pets.
+prebuilt visitor appearances. These compact 512×320 atlases use the same 64×64
+cells, 2× logical pixel grid, binary alpha and ground row 53 as regular pets.
 They contain 36 frames; the four unused cells remain transparent.
 
 | Clip | Frames | FPS | Loop |
@@ -100,5 +93,5 @@ Mail packs are embedded in Desktop by the existing extraction scheme, but kept
 outside `packs/` so they never appear in the creator or replace a local pet.
 Load an explicit mail atlas through `SpriteSheetLoader.Load(directory, assetId +
 "-mail", mail: true)`; this validates the four mail clips and retains the existing
-frozen-frame and alpha-mask behavior. The next visitor stage owns lookup/fallback
-for unknown sender appearances, guest windows and visit scheduling.
+frozen-frame and alpha-mask behavior. See [guest delivery](desktop-online.md#guest-delivery)
+for runtime fallback and visit scheduling.

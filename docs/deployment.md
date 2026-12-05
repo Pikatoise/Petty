@@ -1,8 +1,8 @@
-# Production hosting
+# Production deployment
 
 The commands below assume the repository root unless a step explicitly says
 to run from `deploy/`. Copy the deployment templates to the server as described
-below; see [development instructions](../DEVELOPMENT.md) for local setup.
+below; see [development instructions](backend-development.md) for local setup.
 
 The templates in `deploy/` run one API, PostgreSQL 17 and Caddy. Only Caddy
 publishes ports 80/443; neither PostgreSQL nor Kestrel has a host port. The database
@@ -10,10 +10,10 @@ network is internal and the proxy cannot join it. API runs as the .NET image's
 non-root user, with a read-only filesystem and temporary `/tmp`. One process is
 intentional: there is no SignalR backplane or automatic horizontal scaling.
 
-Build the Linux runtime image on a build machine, not by cloning Desktop onto VPS:
+Build the Linux runtime image from the reviewed checkout on a build machine.
 
 ```sh
-docker build -f deploy/Dockerfile -t petty-server:<reviewed-commit> .
+docker build -f deploy/Dockerfile -t "petty-server:$(git rev-parse HEAD)" .
 ```
 
 The allowlist in `.dockerignore` and explicit Dockerfile copies include only the
@@ -25,28 +25,31 @@ patches: rebuild and test for security updates, then deploy the reviewed image b
 immutable tag or digest. Server image revisions are commit IDs, independent of
 Desktop's project version; REST stays `/api/v1`.
 
-### First deployment (explicit operator action)
+## First deployment (explicit operator action)
 
 Copy only `deploy/` templates and the approved image to a Linux VPS with Docker
 Engine/Compose, DNS for the API domain, and inbound TCP 80/443. Administrative SSH
 should be restricted separately. Load a CI image with `docker load -i
-petty-server-image.tar.gz`; verify its checksum first. Choose an image tag/digest
-and domain in `deploy/.env` (copy `.env.example`). Check that the private subnet
-and both fixed addresses do not overlap another Docker/host network.
+petty-server-image.tar.gz` after verifying its checksum. Check that the private
+subnet and both fixed addresses do not overlap another Docker/host network.
 
-From `deploy/`, as the host operator:
+From `deploy/`, copy `.env.example` to `.env` and set the domain, certificate
+contact and reviewed image tag or digest. Run the following block as a unit.
 
 ```sh
-cp .env.example .env
-# Edit .env with the domain, certificate contact and reviewed image tag/digest.
-sh init-secrets.sh
-docker compose config --quiet
-docker compose up -d --wait db
-docker compose --profile maintenance run --rm migrations
-docker compose exec -T db psql -v ON_ERROR_STOP=1 -U petty_owner -d petty < grants.sql
-docker compose up -d api proxy
-curl --fail https://api.example.com/health/ready
+(
+    set -eu
+    sh init-secrets.sh
+    docker compose config --quiet
+    docker compose up -d --wait db
+    docker compose --profile maintenance run --rm migrations
+    docker compose exec -T db psql -v ON_ERROR_STOP=1 -U petty_owner -d petty < grants.sql
+    docker compose up -d api proxy
+)
 ```
+
+Once the API and Caddy are ready, check `curl --fail https://api.example.com/health/ready`
+using your API domain.
 
 `init-secrets.sh` requires OpenSSL and refuses to replace existing secrets. It
 creates random database passwords and an independent JWT signing key under
@@ -80,38 +83,53 @@ REST requests have a 15-second cancellation deadline (1-120 seconds via
 REST deadline. Kestrel caps bodies at 16 KiB, waits 15 seconds for headers and limits
 ordinary/upgraded connections separately (`Hosting__MaxConnections`, default 256;
 `Hosting__MaxWebSockets`, default 128). Existing 4 KiB Hub messages and token/session
-validation still apply. Configure every client through its HTTPS origin using
-`PETTY_SERVER_URL`; there is no built-in public server URL.
+validation still apply. See [Desktop server configuration](desktop-online.md#server-configuration-and-account-ui)
+for connecting clients to the HTTPS origin.
 
-### Updates, backup, recovery and monitoring
+## Updates, backup, recovery and monitoring
 
-Before every schema/image update, pause writes by stopping API, record the current
-image and EF migration ID, and take a database backup. From `deploy/`:
+Before a schema or image update, record the running image and current EF
+migration ID. Review and test the new migrations, select the reviewed image in
+`.env`, then run this block as a unit from `deploy/`. It pauses API writes and
+verifies the backup before applying migrations.
 
 ```sh
-umask 077
-mkdir -p backups
-chmod 700 backups
-docker compose stop api
-docker compose exec -T db pg_dump -U petty_owner -d petty -Fc > backups/petty.dump
-# Only after reviewing/testing the new migrations and selecting the new image in .env:
-docker compose --profile maintenance run --rm migrations
-docker compose exec -T db psql -v ON_ERROR_STOP=1 -U petty_owner -d petty < grants.sql
-docker compose up -d api
-curl --fail https://api.example.com/health/ready
+(
+    set -eu
+    umask 077
+    mkdir -p backups
+    chmod 700 backups
+    backup_dir=$(mktemp -d "backups/petty-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
+    docker compose stop api
+    docker compose exec -T db pg_dump -U petty_owner -d petty -Fc > "$backup_dir/petty.dump.partial"
+    test -s "$backup_dir/petty.dump.partial"
+    docker compose exec -T db pg_restore --file=/dev/null < "$backup_dir/petty.dump.partial"
+    mv "$backup_dir/petty.dump.partial" "$backup_dir/petty.dump"
+    printf 'Verified archive: %s\n' "$backup_dir/petty.dump"
+    docker compose --profile maintenance run --rm migrations
+    docker compose exec -T db psql -v ON_ERROR_STOP=1 -U petty_owner -d petty < grants.sql
+    docker compose up -d api
+)
 ```
 
-Use a unique timestamped backup name operationally. Copy dumps, role credentials
-and signing material to separate protected/encrypted storage; set retention and
-verify backups regularly. Dumps contain private account/password hashes and letter
-text. A database dump alone does not recreate cluster roles or signing keys.
-Regular backups on a single VPS do not replace off-host backups.
+If a command fails, the block stops before any subsequent step. After a successful
+restart, check readiness using your API domain. The archive check reads the dump
+without connecting to a database. Rehearse a full restore separately. Copy dumps,
+role credentials and signing material to protected off-host storage and set
+retention. Dumps contain account data, password hashes and letter text. The
+cluster roles and signing keys require separate backups.
 
-Rehearse restoration into a new database with the same roles on an isolated host:
+On an isolated host with the same database roles, replace the example path with
+the selected verified dump and run the restore into a new database.
 
 ```sh
-docker compose exec -T db createdb -U petty_owner petty_restore
-cat backups/petty.dump | docker compose exec -T db pg_restore -U petty_owner --no-owner --exit-on-error -d petty_restore
+(
+    set -eu
+    backup_file='backups/petty-20261106T120000Z-example/petty.dump'
+    test -s "$backup_file"
+    docker compose exec -T db createdb -U petty_owner petty_restore
+    docker compose exec -T db pg_restore -U petty_owner --no-owner --exit-on-error -d petty_restore < "$backup_file"
+)
 ```
 
 Check migrated schema, row counts, login and letter retrieval through an isolated
@@ -144,22 +162,14 @@ and finish the Windows two-account acceptance matrix. These policies and public
 DNS/TLS, host firewall, production backup schedule and load results are operator
 inputs; local container tests do not establish them.
 
-### CI and release gates
+## Server CI
 
-`.github/workflows/server-build.yml` builds/tests the server on Linux with a
+[`server-build.yml`](../.github/workflows/server-build.yml) builds and tests the server on Linux with a
 **disposable** PostgreSQL database, then uploads a checksummed runtime-image archive
 for seven days. It runs for server-related PRs/pushes to `master` or manual dispatch.
 The CI password belongs only to that ephemeral service. No production credentials,
 SSH command or automatic VPS deployment is present. Promote a reviewed commit's
 image using the explicit migration/backup procedure above.
-
-`.github/workflows/desktop-release.yml` is manual and restricted to `master`. It
-checks Desktop only, requires an unused matching version tag, builds the existing
-single `Petty.exe`, atomically creates that tag at the built commit, and creates a
-**draft** GitHub Release. Configure the `desktop-release`
-GitHub environment with required reviewers and a `master` branch restriction before
-using it; review/publication of the draft remains explicit. No ZIP is generated.
-Actions are pinned to reviewed commit SHAs; maintain those pins intentionally.
 
 Implementation references: [ASP.NET Core proxy trust](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0),
 [request timeouts](https://learn.microsoft.com/en-us/aspnet/core/performance/timeouts?view=aspnetcore-10.0),

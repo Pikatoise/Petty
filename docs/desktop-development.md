@@ -1,7 +1,13 @@
-# Petty Desktop - agent instructions
+# Desktop development
 
-Read the [project instructions](../../AGENTS.md) first. This document also covers
-`Petty.Core`, `Petty.Assets`, desktop tests, assets and Windows verification scripts.
+## Build and run
+
+Build on Windows with **.NET SDK 10**. From the repository root:
+
+```powershell
+dotnet build Petty.Desktop.slnx -c Release
+dotnet run --project src/Petty.App
+```
 
 ## Product and architecture
 
@@ -52,7 +58,7 @@ Read the [project instructions](../../AGENTS.md) first. This document also cover
 - Sprite cells are 64x64 pixel art with genuine alpha, nearest-neighbor scaling
   and consistent ground alignment. Keep props separate; validate PNG/grid/metadata
   and pixels, cache decoded frozen frames and advance by elapsed time. Read
-  [sprite documentation](../../assets/sprites/README.md) for format/regeneration.
+  [sprite documentation](sprites.md) for format/regeneration.
 - Default `AboveDesktop` uses a top-level, non-topmost window above Progman via
   `GetWindow(progman, GW_HWNDPREV)`. WorkerW is experimental: reparented layered WPF
   windows rendered nothing on the verified shell. Preserve the default strategy.
@@ -70,43 +76,32 @@ Read the [project instructions](../../AGENTS.md) first. This document also cover
   `ShutdownMode.OnExplicitShutdown`: cancelling first creation exits explicitly,
   while closing secondary windows keeps the app running.
 
-## Online integration
-
-- Online startup is opt-in through `PETTY_SERVER_URL`; failures leave the local pet
-  running. Keep network work outside simulation and local state saves.
-- `OnlineCoordinator` owns synchronization and publishes snapshots through the
-  Dispatcher. Coalesce wakeups without losing invalidations during a fetch; share
-  mailbox/friends snapshots with windows and the postman instead of duplicate reads.
-- Keep tokens in the isolated data directory's origin-specific DPAPI store;
-  passwords are never persisted. Serialize refresh rotation. Retain the same letter
-  request ID across uncertain sends; report success only after server acknowledgement.
-- Preserve one guest and its original visit snapshot. Read only acknowledged IDs;
-  later arrivals belong to a subsequent visit. A fresh mailbox generation after
-  departure must precede the next visit. Dispose guests and session-bound windows
-  on logout, session replacement, pet recreation and shutdown.
-- See [development documentation](../../DEVELOPMENT.md) for synchronization,
-  delivery and retry details, and [local E2E acceptance](../../tests/E2E/README.md)
-  for server/client setup and owner checks.
-
 ## Validation
 
-Run from the repository root on Windows with .NET SDK 10:
+Run the checks in [Desktop validation](desktop-validation.md). For changes to
+accounts, friends, correspondence or postman visits, read [Desktop online](desktop-online.md).
+
+## Windows release
 
 ```powershell
-dotnet build Petty.Desktop.slnx -c Release
-dotnet test Petty.Desktop.slnx -c Debug
-dotnet test Petty.Desktop.slnx -c Release
-dotnet run --project scripts/ContentVerification -c Release
-dotnet run --project src/Petty.Assets -c Release -- --verify
+./scripts/publish-portable.ps1
+# Optional ZIP for distribution:
+./scripts/publish-portable.ps1 -Zip
 ```
 
-Use both configurations for Debug guards or shared behavior changes.
-`ContentVerification` covers runtime sprites/alpha masks, deterministic generation,
-RU/EN workflows and online/window regressions. For Windows lifecycle changes, run
-`scripts/WindowsReleaseVerification` with isolated data; close other Petty instances
-before using that harness. See [harness setup](../../DEVELOPMENT.md#checks).
+The Windows x64 release is a single `Petty.exe` that uses the installed .NET 10
+Desktop Runtime and opens directly from its folder. It stores data in
+`%LOCALAPPDATA%/Petty` by default. To carry a separate local pet and settings with a
+portable copy, start it with `--data-dir` pointing to a writable folder beside the
+executable. Custom data directories skip Windows autostart. Online credentials
+remain tied to the Windows user through DPAPI.
 
-Routine visual/desktop acceptance belongs to the owner. Automated or simulated
-checks do not establish live hover, DPI, z-order, shell restart or logoff behavior;
-report these limits. Preserve recovery, clock/sleep, interaction, metadata,
-localization and shell geometry coverage.
+## Desktop release CI
+
+[`desktop-release.yml`](../.github/workflows/desktop-release.yml) is manual and restricted to `master`. It
+checks Desktop only, requires an unused matching version tag, builds the existing
+single `Petty.exe`, atomically creates that tag at the built commit, and creates a
+**draft** GitHub Release. Configure the `desktop-release`
+GitHub environment with required reviewers and a `master` branch restriction before
+using it; review/publication of the draft remains explicit. No ZIP is generated.
+Actions are pinned to reviewed commit SHAs; maintain those pins intentionally.
