@@ -25,28 +25,20 @@ dotnet run --project scripts/WindowsReleaseVerification -c Release
 Remove-Item Env:PETTY_VERIFY_TUTORIAL
 ```
 
-### Windows release formats
+### Windows release
 
 ```powershell
 ./scripts/publish-portable.ps1
 # Optional ZIP for distribution:
 ./scripts/publish-portable.ps1 -Zip
-# Build the per-user installer with Inno Setup 6.7 or later.
-./scripts/publish-installer.ps1 -Compiler 'C:/path/to/ISCC.exe'
 ```
 
-The portable build is a single `Petty.exe` for Windows x64 that uses the installed
-.NET 10 Desktop Runtime. It opens directly from its folder. Both formats use
+The Windows x64 release is a single `Petty.exe` that uses the installed .NET 10
+Desktop Runtime and opens directly from its folder. It stores data in
 `%LOCALAPPDATA%/Petty` by default. To carry a separate local pet and settings with a
 portable copy, start it with `--data-dir` pointing to a writable folder beside the
 executable. Custom data directories skip Windows autostart. Online credentials
 remain tied to the Windows user through DPAPI.
-
-The Inno Setup installer bundles the runtime, installs for the current user and
-adds a Start menu shortcut. It preserves the save on uninstall and clears the
-Windows Run entry if the entry targets that installation. Exit Petty before
-installing, upgrading or uninstalling. Inno Setup is only needed on the build
-machine. See [Inno Setup's per-user installation mode](https://jrsoftware.org/inno-setup/documentation/topic_admininstallmode.htm).
 
 ### Backend development
 
