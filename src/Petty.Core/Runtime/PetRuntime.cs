@@ -42,7 +42,7 @@ public sealed class PetRuntime
 
             Snapshot.Bond = Snapshot.Bond.CompleteCare(LastUpdatedUtc, care);
             _initiativeCountdown = PetTuning.InitiativeCooldown;
-            if (amount > 0 && transition.From is PetActivity.Playing or PetActivity.Eating)
+            if (amount > 0 && transition.From is PetActivity.Playing or PetActivity.Petting or PetActivity.Eating)
             {
                 RewardEarned?.Invoke(this, new(transition.From, amount));
             }

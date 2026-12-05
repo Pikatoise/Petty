@@ -126,6 +126,56 @@ public class PetRuntimeTests
         Assert.Equal([new ActionReward(PetActivity.Eating, 5), new ActionReward(PetActivity.Playing, 5)], rewards);
     }
 
+    [Theory]
+    [InlineData(false, PetActivity.Idle)]
+    [InlineData(true, PetActivity.Sleeping)]
+    public void PettingReportsOneCappedRewardAfterCompletion(bool sleeping, PetActivity restoredActivity)
+    {
+        PetTuning tuning = Tuning();
+        PetRuntime runtime = CreateRuntime(satiety: 80, happiness: 95, tuning: tuning);
+        if (sleeping)
+        {
+            runtime.Update(tuning.AwakeMinDuration, Now);
+        }
+
+        Assert.Equal(restoredActivity, runtime.Behavior.State);
+        var rewards = new List<ActionReward>();
+        runtime.RewardEarned += (_, reward) => rewards.Add(reward);
+
+        Assert.True(runtime.RequestPet());
+        runtime.Update(TimeSpan.FromSeconds(1), Now);
+        Assert.Empty(rewards);
+        runtime.Update(tuning.PetDuration - TimeSpan.FromSeconds(1), Now);
+        Assert.Equal(restoredActivity, runtime.Behavior.State);
+        Assert.Equal(new ActionReward(PetActivity.Petting, 5), Assert.Single(rewards));
+
+        runtime.Update(TimeSpan.FromSeconds(1), Now);
+        Assert.Single(rewards);
+    }
+
+    [Theory]
+    [InlineData(true, 20)]
+    [InlineData(false, 100)]
+    public void PettingDoesNotReportRewardAfterCancellationOrWithoutGain(bool cancel, double happiness)
+    {
+        PetTuning tuning = Tuning();
+        PetRuntime runtime = CreateRuntime(satiety: 80, happiness: happiness, tuning: tuning);
+        var rewards = new List<ActionReward>();
+        runtime.RewardEarned += (_, reward) => rewards.Add(reward);
+
+        Assert.True(runtime.RequestPet());
+        runtime.Update(TimeSpan.FromSeconds(1), Now);
+        if (cancel)
+        {
+            runtime.Behavior.CancelInteraction();
+        }
+
+        runtime.Update(tuning.PetDuration, Now);
+
+        Assert.Equal(PetActivity.Idle, runtime.Behavior.State);
+        Assert.Empty(rewards);
+    }
+
     [Fact]
     public void BondPersistsDailyCareAndIgnoresAbandonedPlay()
     {

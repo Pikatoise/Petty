@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Interop;
 using Petty.App.Delivery;
 using Petty.App.Desktop;
@@ -8,6 +9,22 @@ using Petty.Core.Domain;
 
 internal static partial class Program
 {
+    private static void CheckReactionStrings(ResourceDictionary strings, bool russian)
+    {
+        foreach ((string key, string english, string russianText) in new[]
+        {
+            ("RewardSatiety", "Satiety +{0}", "Сытость +{0}"),
+            ("RewardHappiness", "Happiness +{0}", "Счастье +{0}"),
+            ("InitiativeFood", "Food, please!", "Хочу есть!"),
+            ("InitiativePlay", "Want to play?", "Поиграем?"),
+            ("InitiativeGreeting", "Good to see you!", "Рад тебя видеть!"),
+            ("InitiativeCheckIn", "Anyone here?", "Есть кто-нибудь?"),
+        })
+        {
+            Require(strings[key] as string == (russian ? russianText : english), $"Invalid reaction text for {key} in {strings.Source}.");
+        }
+    }
+
     private static void CheckPetWindowPlacement()
     {
         var log = new PlacementVerificationLog();

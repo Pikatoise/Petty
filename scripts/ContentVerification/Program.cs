@@ -97,6 +97,7 @@ internal static partial class Program
         {
             var strings = new ResourceDictionary { Source = new Uri($"/Petty;component/Resources/Strings.{language}.xaml", UriKind.Relative) };
             app.Resources.MergedDictionaries.Add(strings);
+            CheckReactionStrings(strings, language == "ru");
             AdaptiveLayoutVerification.Check(variants, output, language!);
             CheckInteractionLayout(output, language!);
             CheckOnlineLayout(output, language!);
