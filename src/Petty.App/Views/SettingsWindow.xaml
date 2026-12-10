@@ -84,6 +84,7 @@
                     <TextBox
                         x:Name="NameBox"
                         Style="{StaticResource CozyInput}"
+                        IsReadOnly="True"
                         MaxLength="24"
                         Margin="0,4,0,0"
                         TextChanged="OnNameChanged"

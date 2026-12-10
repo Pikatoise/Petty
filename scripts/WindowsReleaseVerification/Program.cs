@@ -95,8 +95,15 @@ internal static partial class Program
                         Require(second.WaitForExit(3000) && second.ExitCode == 3, "Second instance did not exit promptly with code 3.");
                     }
 
+                    var runtime = (PetRuntime)Get(app, "_runtime")!;
+                    runtime.Snapshot.Bond = runtime.Snapshot.Bond with
+                    {
+                        Points = PetBond.Close - 1
+                    };
                     Invoke(app, "ShowSettings");
                     var settings = (SettingsWindow)Get(app, "_settings")!;
+                    var nameBox = (System.Windows.Controls.TextBox)settings.FindName("NameBox");
+                    CheckRenameAccess(app, settings, nameBox, runtime, store);
                     Invoke(settings, "ShowAutostartError");
                     Require(((System.Windows.Controls.TextBlock)settings.FindName("ProgramStatusText")).Text == app.FindResource("AutostartError") as string,
                         "Silent autostart error feedback is missing.");
@@ -104,12 +111,12 @@ internal static partial class Program
                     string blockedPath = Path.Combine(data, "blocked-state-path");
                     Directory.CreateDirectory(blockedPath);
                     typeof(App).GetField("_store", PrivateInstance)!.SetValue(app, new PetStateStore(blockedPath));
-                    ((System.Windows.Controls.TextBox)settings.FindName("NameBox")).Text = "UnsavedName";
+                    nameBox.Text = "UnsavedName";
                     Require(Invoke(settings, "SaveName") is false, "Failed rename was accepted.");
                     Require(((System.Windows.Controls.TextBlock)settings.FindName("StatusText")).Text == app.FindResource("PetSaveError") as string,
                         "Failed rename was presented as saved.");
-                    Require(((PetRuntime)Get(app, "_runtime")!).Snapshot.PetName == "WindowsCheck", "Failed rename changed the running identity.");
-                    ((System.Windows.Controls.TextBox)settings.FindName("NameBox")).Text = "WindowsCheck";
+                    Require(runtime.Snapshot.PetName == "RenamedPet", "Failed rename changed the running identity.");
+                    nameBox.Text = "RenamedPet";
                     Require(Invoke(settings, "SaveName") is true, "Restoring the unchanged name should not write state.");
                     object? oldSession = Get(app, "_session");
                     object? oldWindow = Get(app, "_window");
@@ -123,7 +130,7 @@ internal static partial class Program
                     Invoke(app, "OnNewPetRequested", null, EventArgs.Empty);
                     Require(ReferenceEquals(oldSession, Get(app, "_session")) && ReferenceEquals(oldWindow, Get(app, "_window")),
                         "Failed replacement disposed the current pet.");
-                    Require(((PetRuntime)Get(app, "_runtime")!).Snapshot.PetName == "WindowsCheck", "Failed replacement changed identity.");
+                    Require(runtime.Snapshot.PetName == "RenamedPet", "Failed replacement changed identity.");
                     typeof(App).GetField("_store", PrivateInstance)!.SetValue(app, oldStore);
                     ((SettingsWindow)Get(app, "_settings")!).Close();
                     app.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
@@ -270,6 +277,35 @@ internal static partial class Program
             Require(key.GetValue("Petty") is null, "Invalid path mutated startup registration.");
         }
         finally { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); }
+    }
+
+    private static void CheckRenameAccess(App app, SettingsWindow settings, System.Windows.Controls.TextBox nameBox, PetRuntime runtime, PetStateStore store)
+    {
+        Require(nameBox.IsReadOnly && nameBox.Text == "WindowsCheck", "Settings did not show the locked name at eight points.");
+        Require(Invoke(app, "OnRenameRequested", "LockedName") is false, "Direct rename bypassed the bond requirement.");
+
+        SetBond(PetBond.Close);
+        Require(!nameBox.IsReadOnly, "Name did not unlock in open settings at nine points.");
+        nameBox.Text = "RenamedPet";
+        Require(Invoke(settings, "SaveName") is true && store.Load().Snapshot?.PetName == "RenamedPet", "Unlocked rename did not save.");
+
+        nameBox.Text = "PendingName";
+        var saveTimer = (DispatcherTimer)Get(settings, "_nameSaveTimer")!;
+        Require(saveTimer.IsEnabled, "Editing the unlocked name did not schedule a save.");
+        SetBond(PetBond.Close - 1);
+        Require(nameBox.IsReadOnly && nameBox.Text == "RenamedPet" && !saveTimer.IsEnabled,
+            "Relocking the name did not cancel the pending edit.");
+        Require(store.Load().Snapshot?.PetName == "RenamedPet", "Relocking changed the saved name.");
+        SetBond(PetBond.Close);
+
+        void SetBond(int points)
+        {
+            runtime.Snapshot.Bond = runtime.Snapshot.Bond with
+            {
+                Points = points
+            };
+            Invoke(app, "OnSessionStateChanged", null, "verification-bond");
+        }
     }
 
     private static object? Get(object target, string field) => target.GetType().GetField(field, PrivateInstance)!.GetValue(target);

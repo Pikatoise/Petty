@@ -296,8 +296,25 @@ public class PetRuntimeTests
     }
 
     [Theory]
+    [InlineData(4, 90, PetInitiative.Play)]
+    [InlineData(5, 90, PetInitiative.Greeting)]
+    [InlineData(5, 25, PetInitiative.Food)]
+    public void GreetingRequiresFiveBondPointsAndNoHunger(int points, int satiety, PetInitiative expected)
+    {
+        PetRuntime old = CreateRuntime(satiety: satiety);
+        old.Snapshot.Bond = new(points, null, false);
+        var runtime = PetRuntime.Restore(old.ToSnapshot(), Tuning(), Now);
+        var cues = new List<PetInitiative>();
+        runtime.Initiative += (_, cue) => cues.Add(cue);
+
+        runtime.Update(TimeSpan.FromSeconds(45), Now);
+
+        Assert.Equal(expected, Assert.Single(cues));
+    }
+
+    [Theory]
     [InlineData(PetBond.Familiar, PetInitiative.Play)]
-    [InlineData(PetBond.Close, PetInitiative.Greeting)]
+    [InlineData(PetBond.Greeting, PetInitiative.Greeting)]
     public void BondDecayAppliesBeforeChoosingInitiative(int points, PetInitiative lostInitiative)
     {
         PetRuntime old = CreateRuntime(satiety: 90, happiness: 60);
@@ -314,10 +331,10 @@ public class PetRuntimeTests
     }
 
     [Fact]
-    public void RegainingFullBondDoesNotRepeatGreetingInSameSession()
+    public void RegainingGreetingBondDoesNotRepeatGreetingInSameSession()
     {
         PetRuntime old = CreateRuntime(satiety: 90);
-        old.Snapshot.Bond = new(PetBond.Close, null, false);
+        old.Snapshot.Bond = new(PetBond.Greeting, null, false);
         var runtime = PetRuntime.Restore(old.ToSnapshot(), Tuning(), Now);
         var cues = new List<PetInitiative>();
         runtime.Initiative += (_, cue) => cues.Add(cue);
@@ -325,10 +342,10 @@ public class PetRuntimeTests
         runtime.Update(TimeSpan.FromSeconds(45), Now);
         Assert.Equal(PetInitiative.Greeting, Assert.Single(cues));
         runtime.Update(TimeSpan.Zero, Now.AddDays(1));
-        Assert.Equal(PetBond.Close - 1, runtime.Snapshot.Bond.Points);
+        Assert.Equal(PetBond.Greeting - 1, runtime.Snapshot.Bond.Points);
         Assert.True(runtime.RequestPet());
         runtime.Update(Tuning().PetDuration, Now.AddDays(1));
-        Assert.Equal(PetBond.Close, runtime.Snapshot.Bond.Points);
+        Assert.Equal(PetBond.Greeting, runtime.Snapshot.Bond.Points);
         runtime.Update(TimeSpan.FromMinutes(8), Now.AddDays(1).AddMinutes(8));
 
         Assert.Single(cues, cue => cue == PetInitiative.Greeting);

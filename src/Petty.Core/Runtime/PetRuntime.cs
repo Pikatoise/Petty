@@ -227,7 +227,7 @@ public sealed class PetRuntime
         {
             initiative = PetInitiative.Food;
         }
-        else if (!hungry && Snapshot.Bond.Points >= PetBond.Close && !_greeted)
+        else if (!hungry && Snapshot.Bond.Points >= PetBond.Greeting && !_greeted)
         {
             _greeted = true;
             initiative = PetInitiative.Greeting;

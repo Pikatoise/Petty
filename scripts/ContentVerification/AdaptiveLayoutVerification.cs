@@ -8,6 +8,7 @@ using Petty.App;
 using Petty.App.Sprites;
 using Petty.App.Views;
 using Petty.Core.Diagnostics;
+using Petty.Core.Domain;
 using Petty.Core.Preferences;
 
 internal static class AdaptiveLayoutVerification
@@ -23,6 +24,8 @@ internal static class AdaptiveLayoutVerification
         var settings = (SettingsWindow)Activator.CreateInstance(typeof(SettingsWindow),
             BindingFlags.Instance | BindingFlags.NonPublic, null,
             ["Milo", "cat", variants[0].BreedId, localization, new VerificationLog()], null)!;
+        typeof(SettingsWindow).GetMethod("UpdateBond", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(settings, [default(PetBond)]);
         var wizard = new CreationWizardWindow(variants, true, "Milo", null);
         Window[] windows = [settings, wizard, new ConfirmNewPetWindow(), new TrayPopupWindow()];
         try

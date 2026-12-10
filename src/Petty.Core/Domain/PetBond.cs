@@ -3,6 +3,7 @@ namespace Petty.Core.Domain;
 public readonly record struct PetBond(int Points, DateOnly? TrackingDay, bool CaredToday)
 {
     public const int Familiar = 3;
+    public const int Greeting = 5;
     public const int Close = 9;
 
     public PetBond Normalized() => this with { Points = Math.Clamp(Points, 0, Close) };

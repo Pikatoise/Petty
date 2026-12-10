@@ -569,7 +569,7 @@ public partial class App : Application
 
     private bool OnRenameRequested(string name)
     {
-        if (_runtime is null)
+        if (_runtime is null || _runtime.Snapshot.Bond.Points < PetBond.Close)
         {
             return false;
         }

@@ -67,13 +67,24 @@ public partial class SettingsWindow : Window
     internal void UpdateBond(PetBond bond)
     {
         _bond = bond;
+        bool wasEditable = !NameBox.IsReadOnly;
+        NameBox.IsReadOnly = bond.Points < PetBond.Close;
+        if (NameBox.IsReadOnly && wasEditable)
+        {
+            _nameSaveTimer.Stop();
+            NameBox.Text = _savedName;
+            StatusText.Text = string.Empty;
+        }
+
         string key = bond.Points switch
         {
             >= PetBond.Close => "BondClose",
+            >= PetBond.Greeting => "BondGreeting",
             >= PetBond.Familiar => "BondFamiliar",
             _ => "BondNew",
         };
-        BondText.Text = string.Format(Text(key), bond.Points, PetBond.Close);
+        string description = string.Format(Text(key), bond.Points, PetBond.Close);
+        BondText.Text = NameBox.IsReadOnly ? $"{description} {Text("RenameLocked")}" : description;
     }
 
     private void OnAccount(object sender, RoutedEventArgs e) => AccountRequested?.Invoke(this, EventArgs.Empty);
@@ -82,7 +93,7 @@ public partial class SettingsWindow : Window
 
     private void OnNameChanged(object sender, TextChangedEventArgs e)
     {
-        if (!_ready)
+        if (!_ready || NameBox.IsReadOnly)
         {
             return;
         }
@@ -103,6 +114,11 @@ public partial class SettingsWindow : Window
     private bool SaveName()
     {
         _nameSaveTimer.Stop();
+        if (NameBox.IsReadOnly)
+        {
+            return true;
+        }
+
         if (!PetNameRules.TryNormalize(NameBox.Text, out string? name, out _))
         {
             ShowStatus(Text("NameInvalid"), ErrorBrush);
