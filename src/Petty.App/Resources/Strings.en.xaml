@@ -203,6 +203,7 @@
     <sys:String x:Key="TutorialHeading3">Spend time together</sys:String>
     <sys:String x:Key="TutorialBody3">Hover over your pet to reveal the play and petting buttons. Play with a ball or give them a gentle stroke to lift their spirits. Let them nap when they are sleepy: play is available while they are awake.</sys:String>
     <sys:String x:Key="TutorialNote3">Even a sleeping pet can enjoy a gentle stroke.</sys:String>
+    <sys:String x:Key="TutorialBond">Feeding, playing or petting earns one bond point per day. Each day without care costs one point, even while Petty is closed. From 3 points, your pet can invite you to play. At 9, they can also greet you once per session.</sys:String>
     <sys:String x:Key="TutorialHeading4">Everything is close at hand</sys:String>
     <sys:String x:Key="TutorialBody4">Right-click the Petty icon near the clock to open Settings or exit. In Settings, you can rename your companion, create another pet, choose a language and decide whether Petty starts with Windows.</sys:String>
     <sys:String x:Key="TutorialNote4">Closing Settings leaves your pet running. You can revisit this tutorial there at any time.</sys:String>
@@ -227,7 +228,7 @@
     <sys:String x:Key="InitiativeFood">Food, please!</sys:String>
     <sys:String x:Key="InitiativePlay">Want to play?</sys:String>
     <sys:String x:Key="InitiativeGreeting">Good to see you!</sys:String>
-    <sys:String x:Key="BondNew">Bond {0}/{1}. Sharing a meal, playing and petting each count once a day.</sys:String>
+    <sys:String x:Key="BondNew">Bond {0}/{1}. The first meal, play or petting session each day earns one point. A day without care costs one point.</sys:String>
     <sys:String x:Key="BondFamiliar">Bond {0}/{1}. Your pet now invites you to play.</sys:String>
     <sys:String x:Key="BondClose">Bond {0}/{1}. Your pet now greets you during a session.</sys:String>
     <sys:String x:Key="InitiativeCheckIn">Anyone here?</sys:String>

@@ -28,6 +28,9 @@ dotnet run --project src/Petty.App
 - Needs decay during active running time, including lock/fullscreen and pet sleep.
   Freeze while closed or during PC sleep/hibernation; use monotonic active time
   without offline catch-up. Pets never die; awake/sleep cycles are session-local.
+- Bond uses local calendar days. The first completed meal with a satiety gain,
+  play session, or petting session earns one point, up to nine. Every completed
+  day without care costs one point, including while the app is closed.
 - Sleep blocks play; petting pauses and resumes remaining sleep. Food can wake a
   hungry sleeper. Eating starts a fresh awake cycle. Actions cannot overlap;
   eating and exit reject user actions, and exit has highest priority.

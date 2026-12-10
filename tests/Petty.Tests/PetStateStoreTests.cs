@@ -1,5 +1,6 @@
 using Petty.Core.Domain;
 using Petty.Core.Persistence;
+using Petty.Core.Runtime;
 
 namespace Petty.Tests;
 
@@ -69,6 +70,36 @@ public sealed class PetStateStoreTests : IDisposable
         store.Save(runtime.ToSnapshot());
         pour.Stop();
         Assert.Equal(35, store.Load().Snapshot!.BowlFood);
+    }
+
+    [Fact]
+    public void LegacyBondKeepsItsPointsAndStartsTrackingOnFirstLoad()
+    {
+        File.WriteAllText(_path, """
+            {
+              "schemaVersion": 1,
+              "petName": "Muffin",
+              "bond": { "points": 7, "careDay": "2026-01-02", "completedCare": 5 }
+            }
+            """);
+        var now = new DateTimeOffset(2026, 10, 27, 9, 0, 0, TimeSpan.Zero);
+        var store = new PetStateStore(_path);
+
+        var runtime = PetRuntime.Restore(store.Load().Snapshot!, PetTuning.Default, now);
+        Assert.Equal(new PetBond(7, DateOnly.FromDateTime(now.LocalDateTime), false), runtime.Snapshot.Bond);
+        store.Save(runtime.ToSnapshot());
+        Assert.Equal(PetSnapshot.CurrentSchemaVersion, store.Load().Snapshot!.SchemaVersion);
+
+        runtime = PetRuntime.Restore(store.Load().Snapshot!, PetTuning.Default, now.AddDays(1));
+        Assert.Equal(6, runtime.Snapshot.Bond.Points);
+        Assert.True(runtime.RequestPet());
+        runtime.Update(PetTuning.Default.PetDuration, now.AddDays(1));
+        store.Save(runtime.ToSnapshot());
+
+        runtime = PetRuntime.Restore(store.Load().Snapshot!, PetTuning.Default, now.AddDays(1));
+        Assert.True(runtime.RequestPet());
+        runtime.Update(PetTuning.Default.PetDuration, now.AddDays(1));
+        Assert.Equal(7, runtime.Snapshot.Bond.Points);
     }
 
     [Fact]

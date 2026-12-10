@@ -188,6 +188,7 @@ public sealed class PetSession : IDisposable
         _runtime.Behavior.Transitioned += OnBehaviorTransition;
         _runtime.RewardEarned += OnRewardEarned;
         _runtime.Initiative += OnInitiative;
+        _runtime.BondDayChanged += OnBondDayChanged;
 
         _surface.Load();
         UpdateSpriteScale();
@@ -286,6 +287,7 @@ public sealed class PetSession : IDisposable
         _runtime.Behavior.Transitioned -= OnBehaviorTransition;
         _runtime.RewardEarned -= OnRewardEarned;
         _runtime.Initiative -= OnInitiative;
+        _runtime.BondDayChanged -= OnBondDayChanged;
         _reward?.Close();
         _window.PetClicked -= OnPetClicked;
         _window.PointerChanged -= OnPointerChanged;
@@ -622,6 +624,8 @@ public sealed class PetSession : IDisposable
         }
         ShowReaction(string.Format(CultureInfo.CurrentCulture, Localization.Text(key), amount));
     }
+
+    private void OnBondDayChanged(object? sender, EventArgs e) => StateChanged?.Invoke(this, "bond-day");
 
     private void OnInitiative(object? sender, PetInitiative initiative)
     {

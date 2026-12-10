@@ -212,6 +212,7 @@ public partial class App : Application
         _displayLayout = _displayService.GetDisplays();
 
         PetRuntime runtime;
+        bool bondUpdatedOnLoad = false;
 
         if (load.Snapshot is not null)
         {
@@ -228,6 +229,7 @@ public partial class App : Application
 
                 _stateWasPersisted = true;
                 runtime = PetRuntime.Restore(load.Snapshot, tuning, now);
+                bondUpdatedOnLoad = runtime.Snapshot.Bond != load.Snapshot.Bond;
                 _log.Info($"Restored '{runtime.Snapshot.PetName}' (satiety {runtime.Needs.Satiety:F0}, happiness {runtime.Needs.Happiness:F0}).");
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException or NotSupportedException)
@@ -304,6 +306,11 @@ public partial class App : Application
                   $"{_sheet.FrameWidth}x{_sheet.FrameHeight} frames, ground row {_sheet.GroundRow}.");
 
         StartSession(runtime, tuning);
+        if (bondUpdatedOnLoad)
+        {
+            SaveState("bond-on-load");
+        }
+
         SynchronizeAutostart();
 
         // WPF finishes applying the window styles after the first frame, so the style

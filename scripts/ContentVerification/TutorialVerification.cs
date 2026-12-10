@@ -57,6 +57,13 @@ internal static partial class Program
                         "Each tutorial step must navigate to its own Page.");
                     Require(((TextBlock)page.FindName("PageHeading")).Text == Application.Current.FindResource($"TutorialHeading{index + 1}") as string,
                         "Tutorial page has missing or incorrect localized heading.");
+                    if (index == 2)
+                    {
+                        Require(page.FindName("BondExplanation") is TextBlock { Text: { Length: > 0 } } bond &&
+                            bond.Text == Application.Current.FindResource("TutorialBond") as string,
+                            "The interaction tutorial must explain the bond rules in the selected language.");
+                    }
+
                     Require(skip.Visibility == (index == 3 ? Visibility.Collapsed : Visibility.Visible),
                         "Skip must be available before the last page and hidden on the last page.");
                     MethodInfo render = page.GetType().GetMethod("RenderScene", BindingFlags.Instance | BindingFlags.NonPublic)!;

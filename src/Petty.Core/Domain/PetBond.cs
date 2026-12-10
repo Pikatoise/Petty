@@ -1,33 +1,30 @@
 namespace Petty.Core.Domain;
 
-[Flags]
-public enum CareActivity
-{
-    None = 0,
-    Meal = 1,
-    Play = 2,
-    Petting = 4,
-}
-
-public readonly record struct PetBond(int Points, DateOnly CareDay, CareActivity CompletedCare)
+public readonly record struct PetBond(int Points, DateOnly? TrackingDay, bool CaredToday)
 {
     public const int Familiar = 3;
     public const int Close = 9;
 
-    public PetBond Normalized() => new(Math.Clamp(Points, 0, Close), CareDay,
-        CompletedCare & (CareActivity.Meal | CareActivity.Play | CareActivity.Petting));
+    public PetBond Normalized() => this with { Points = Math.Clamp(Points, 0, Close) };
 
-    public PetBond CompleteCare(DateTimeOffset now, CareActivity care)
+    public PetBond AdvanceTo(DateOnly day)
     {
-        var day = DateOnly.FromDateTime(now.UtcDateTime);
-        if (day < CareDay || Points >= Close)
+        if (TrackingDay is not { } tracked)
+        {
+            return new(Points, day, false);
+        }
+
+        if (day <= tracked)
         {
             return this;
         }
 
-        CareActivity completed = day == CareDay ? CompletedCare : CareActivity.None;
-        return (completed & care) == 0
-            ? new(Points + 1, day, completed | care)
-            : this;
+        int missedDays = day.DayNumber - tracked.DayNumber - (CaredToday ? 1 : 0);
+        return new(Math.Max(0, Points - missedDays), day, false);
     }
+
+    public PetBond CompleteCare(DateOnly day) =>
+        TrackingDay == day && !CaredToday
+            ? new(Math.Min(Close, Points + 1), day, true)
+            : this;
 }

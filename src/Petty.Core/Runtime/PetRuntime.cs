@@ -13,13 +13,17 @@ public sealed class PetRuntime
     private TimeSpan _biteTimer;
     private double _reward;
     private TimeSpan _initiativeCountdown = PetTuning.FirstInitiativeDelay;
+    private DateOnly _localDay;
     private bool _checkedIn;
     private bool _greeted;
 
-    private PetRuntime(PetSnapshot snapshot, PetTuning tuning, Random? random)
+    private PetRuntime(PetSnapshot snapshot, PetTuning tuning, DateTimeOffset nowUtc, Random? random)
     {
         _tuning = tuning;
         Snapshot = snapshot;
+        LastUpdatedUtc = nowUtc;
+        _localDay = DateOnly.FromDateTime(nowUtc.LocalDateTime);
+        Snapshot.Bond = Snapshot.Bond.AdvanceTo(_localDay);
         Needs = snapshot.Needs;
         Bowl = new Bowl(snapshot.BowlFood, tuning.BowlCapacity);
         Behavior = new PetBehaviorMachine(tuning, random);
@@ -28,26 +32,24 @@ public sealed class PetRuntime
             double amount = _reward;
             _reward = 0;
             _biteTimer = TimeSpan.Zero;
-            CareActivity care = transition.Reason switch
+            bool completedCare = transition.Reason switch
             {
-                "fed" or "bowl-emptied" or "eat-timeout" when transition.From == PetActivity.Eating && amount > 0 => CareActivity.Meal,
-                "play-finished" => CareActivity.Play,
-                "pet-finished" => CareActivity.Petting,
-                _ => CareActivity.None,
+                "fed" or "bowl-emptied" or "eat-timeout" => transition.From == PetActivity.Eating && amount > 0,
+                "play-finished" or "pet-finished" => true,
+                _ => false,
             };
-            if (care == CareActivity.None)
+            if (!completedCare)
             {
                 return;
             }
 
-            Snapshot.Bond = Snapshot.Bond.CompleteCare(LastUpdatedUtc, care);
+            Snapshot.Bond = Snapshot.Bond.CompleteCare(_localDay);
             _initiativeCountdown = PetTuning.InitiativeCooldown;
             if (amount > 0 && transition.From is PetActivity.Playing or PetActivity.Petting or PetActivity.Eating)
             {
                 RewardEarned?.Invoke(this, new(transition.From, amount));
             }
         };
-        LastUpdatedUtc = snapshot.LastUpdatedUtc;
     }
 
 #if DEBUG
@@ -87,6 +89,7 @@ public sealed class PetRuntime
 
     public event EventHandler<ActionReward>? RewardEarned;
     public event EventHandler<PetInitiative>? Initiative;
+    public event EventHandler? BondDayChanged;
 
     public DateTimeOffset LastUpdatedUtc
     {
@@ -100,12 +103,8 @@ public sealed class PetRuntime
         PetSnapshot snapshot,
         PetTuning tuning,
         DateTimeOffset nowUtc,
-        Random? random = null)
-    {
-        var runtime = new PetRuntime(snapshot.Normalized(tuning), tuning, random);
-        runtime.LastUpdatedUtc = nowUtc;
-        return runtime;
-    }
+        Random? random = null) =>
+        new(snapshot.Normalized(tuning), tuning, nowUtc, random);
 
     public static PetRuntime CreateNew(string petName, PetTuning tuning, DateTimeOffset nowUtc, Random? random = null)
     {
@@ -127,7 +126,7 @@ public sealed class PetRuntime
             LastUpdatedUtc = nowUtc,
         };
 
-        return new PetRuntime(snapshot, tuning, random);
+        return new PetRuntime(snapshot, tuning, nowUtc, random);
     }
 
     public void Update(TimeSpan delta, DateTimeOffset nowUtc)
@@ -143,6 +142,18 @@ public sealed class PetRuntime
         }
 
         LastUpdatedUtc = nowUtc;
+        var localDay = DateOnly.FromDateTime(nowUtc.LocalDateTime);
+        if (localDay != _localDay)
+        {
+            _localDay = localDay;
+            PetBond previousBond = Snapshot.Bond;
+            Snapshot.Bond = previousBond.AdvanceTo(localDay);
+            if (Snapshot.Bond.TrackingDay != previousBond.TrackingDay)
+            {
+                BondDayChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
         Needs = Needs.Advance(delta, _tuning);
         PetActivity previous = Behavior.State;
         TimeSpan remaining = previous switch

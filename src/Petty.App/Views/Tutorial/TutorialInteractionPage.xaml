@@ -14,7 +14,7 @@
         x:Name="PageScroll"
         VerticalScrollBarVisibility="Auto"
         HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
+        <StackPanel Margin="0,0,12,0">
             <Border
                 Background="{StaticResource CozySurface}"
                 BorderBrush="{StaticResource CozyEdge}"
@@ -79,6 +79,13 @@
                 TextWrapping="Wrap"
                 Margin="0,8,0,0"
                 Text="{DynamicResource TutorialNote3}" />
+            <TextBlock
+                x:Name="BondExplanation"
+                FontSize="14"
+                LineHeight="21"
+                TextWrapping="Wrap"
+                Margin="0,12,0,0"
+                Text="{DynamicResource TutorialBond}" />
         </StackPanel>
     </ScrollViewer>
 </Page>
