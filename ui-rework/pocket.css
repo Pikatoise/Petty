@@ -1,0 +1,186 @@
+@font-face {
+    font-family: "Minecraft Rus";
+    src: url("fonts/minecraft.ttf") format("truetype");
+    font-weight: 400;
+    font-display: swap;
+}
+
+.concept-pocket, .pocket-window {
+    --pocket-font: "Minecraft Rus", monospace;
+    --pocket-ink: #372e45;
+    --pocket-brand: #57456b;
+    --pocket-edge: #9984b0;
+    --pocket-input: #f7f0fa;
+    --pocket-shell: #b7a2d0;
+    --pocket-shell-border: #574765;
+    --pocket-shell-shadow: #917ca8;
+    --pocket-display: #dce6ad;
+    --pocket-display-ink: #35402e;
+    --pocket-display-border: #504858;
+    --pocket-display-shadow: #d4c5df;
+    --pocket-primary: #f6df89;
+    --pocket-primary-ink: #433648;
+    --pocket-primary-border: #806f5c;
+    --pocket-rocker: #55475f;
+    --pocket-focus: #17466a;
+    --pocket-error: #642337;
+}
+
+/* 24px pixel glyphs. See icons/Pixelarticons-LICENSE.txt for the Pixelarticons assets. */
+.pocket-icon { display: inline-block; width: 24px; height: 24px; flex: none; overflow: hidden; }
+.pocket-icon img { display: block; position: relative; left: -100%; image-rendering: pixelated; filter: drop-shadow(24px 0 0 currentColor); }
+
+.pocket-window {
+    --window-width: 580px;
+    --petty-text: var(--pocket-ink);
+    --petty-surface: var(--pocket-input);
+    --petty-edge: var(--pocket-edge);
+    --petty-border: var(--pocket-shell-border);
+    padding: 23px;
+    border: 2px solid var(--pocket-shell-border);
+    border-radius: 18px 18px 36px 18px;
+    background: var(--pocket-shell);
+    box-shadow: inset -5px -5px var(--pocket-shell-shadow), 0 6px 12px #59416b25;
+    font: 400 16px/1.4 var(--pocket-font);
+    font-synthesis: none;
+}
+.pocket-window h2 { font: inherit; font-size: 24px; line-height: 1.2; }
+.pocket-window h3 { font: inherit; font-size: 19px; line-height: 1.25; }
+.pocket-window .field, .pocket-window .control { font-weight: 400; }
+.pocket-window .control { max-width: 100%; min-height: 38px; }
+.pocket-window .control.square { display: grid; place-items: center; min-width: 38px; }
+.pocket-window .control.primary {
+    background: var(--pocket-primary);
+    color: var(--pocket-primary-ink);
+    border-color: var(--pocket-primary-border);
+    border-radius: 20px;
+    box-shadow: 0 2px var(--pocket-primary-border);
+}
+.pocket-window .control.danger { background: #74364c; color: #fff3f6; border-color: #582839; }
+.pocket-window .control.subtle { border-color: var(--pocket-shell-border); }
+.pocket-window .control:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--petty-border); }
+.pocket-window .control:active:not(:disabled) { translate: 0 1px; }
+.pocket-window :focus-visible { outline: 3px solid var(--pocket-focus); outline-offset: 2px; }
+.pocket-window :is(input, select):not([type=checkbox]) { background: var(--pocket-input); }
+.pocket-window input[aria-invalid=true] { border: 2px solid #862d3b; }
+.pocket-window input[type=checkbox] { accent-color: var(--pocket-brand); }
+.pocket-window .error { color: var(--pocket-error); }
+.pocket-window .online-status:empty { display: none; }
+.pocket-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pocket-heading .control { flex: none; }
+.pocket-heading-actions { display: flex; align-items: center; gap: 8px; }
+.pocket-settings-window {
+    --creator-speaker-inset: 45px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "heading" "tabs" "panel";
+}
+.pocket-settings-window > .pocket-heading { grid-area: heading; }
+.pocket-settings-window > .pocket-tabs { grid-area: tabs; }
+.pocket-settings-window > [role=tabpanel] { grid-area: panel; }
+/* Both panels contribute to the shared track, including the inactive panel. */
+.pocket-settings-window > [role=tabpanel][inert] { visibility: hidden; }
+.pocket-settings-window .creator-speaker-anchor { --notice-overhang: 16px; }
+.pocket-settings-notice {
+    inset-block-end: calc(50% + 16px);
+    max-inline-size: min(360px, calc(var(--window-width) - 76px));
+}
+.pocket-settings-notice .creator-notice-frame { max-block-size: none; }
+.pocket-settings-notice .creator-notice-body { overflow: visible; }
+.pocket-settings-notice :is([role=alert], [role=status]):empty { display: none; }
+.pocket-heading .control.pocket-close {
+    min-width: 40px;
+    min-height: 40px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--pocket-brand);
+}
+.pocket-heading .pocket-close:hover { background: var(--pocket-input); }
+.pocket-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--pocket-shell-border);
+    border-radius: 10px;
+    background: var(--pocket-shell-shadow);
+}
+.pocket-tabs .control {
+    padding-inline: 4px;
+    border-color: transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: #21192b;
+}
+.pocket-tabs .control[aria-selected=true] {
+    border-color: var(--pocket-shell-border);
+    background: var(--pocket-input);
+    box-shadow: inset 0 -3px var(--pocket-edge);
+}
+.pocket-tabs .control:focus-visible { outline-offset: -4px; }
+.pocket-body { font: 400 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+.pocket-display {
+    padding: 12px;
+    border: 5px solid var(--pocket-display-border);
+    border-radius: 8px 8px 18px 8px;
+    background: var(--pocket-display);
+    color: var(--pocket-display-ink);
+    box-shadow: 0 2px var(--pocket-display-shadow);
+}
+.pocket-profile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(62.5%);
+    align-items: center;
+    padding: 8px;
+}
+.pocket-profile-landscape, .pocket-profile .sprite { grid-area: 1 / 1; }
+.pocket-profile-landscape { align-self: stretch; }
+.pocket-profile .sprite { justify-self: center; z-index: 1; }
+.pocket-profile-text { grid-area: 1 / 2; text-align: end; }
+.pocket-pet-name { font-size: 24px; line-height: 1.2; }
+.pocket-bond {
+    display: inline-flex;
+    justify-self: end;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 0 0 2px;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    line-height: 1;
+}
+.pocket-bond .pocket-icon, .pocket-notice-locked { color: #992c41; }
+.pocket-notice-success, .pocket-notice-locked { display: flex; }
+.pocket-notice-success { color: #28612e; }
+.pocket-bond-levels { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pocket-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pocket-rename { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.pocket-rename input[readonly] { background: #e4d9ed; }
+.pocket-pet-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 8px; }
+.pocket-pet-actions .control:last-child { justify-self: end; }
+.pocket-check { display: flex; align-items: center; gap: 10px; min-height: 42px; cursor: pointer; }
+.pocket-check input { flex: none; width: 24px; height: 24px; margin: 0; cursor: inherit; }
+.pocket-window .control.pocket-copyright { justify-self: end; border: 0; background: transparent; color: var(--pocket-brand); }
+.pocket-window .control.pocket-copyright:hover { background: var(--pocket-input); box-shadow: none; }
+.pocket-dialog { zoom: min(1, calc((100vw - 24px) / var(--window-width))); max-width: none; max-height: calc(100dvh - 24px); overflow: auto; }
+.pocket-dialog::backdrop { background: #2f253c70; }
+.pocket-licenses { margin: 0; white-space: pre-wrap; overflow: auto; max-height: 26rem; }
+
+@container (max-width: 579px) {
+    .pocket-settings-window { --window-width: 420px; --creator-speaker-inset: 37px; padding: 15px; }
+    .pocket-settings-window .pocket-profile .sprite { zoom: .72; }
+}
+
+@container (max-width: 419px) {
+    .pocket-settings-window { --window-width: 320px; --creator-speaker-inset: 34px; padding: 12px; }
+    .pocket-settings-window .pocket-profile .sprite { zoom: .54; }
+}
+
+@media (forced-colors: active) {
+    .pocket-icon { forced-color-adjust: none; color: ButtonText; }
+    :is(.concept-pocket, .pocket-window) :focus-visible { outline-color: Highlight; }
+    .pocket-window .control.danger { border-style: double; border-width: 3px; }
+    .pocket-tabs .control[aria-selected=true] { border-color: ButtonText; text-decoration: underline; }
+    .concept-pocket button:disabled .pocket-icon { color: GrayText; }
+}

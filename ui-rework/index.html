@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>Petty · UI</title>
+    <link rel="icon" href="../assets/sprites/petty.ico">
+    <link rel="stylesheet" href="catalog.css">
+    <link rel="stylesheet" href="pocket.css">
+    <link rel="stylesheet" href="creator-studies.css">
+    <script defer src="petty-data.js"></script>
+    <script defer src="catalog.js"></script>
+    <script defer src="creator.js"></script>
+    <script defer src="pocket-creator.js"></script>
+    <script defer src="desktop.js"></script>
+    <script defer src="creator-studies.js"></script>
+    <script defer src="pocket-setup.js"></script>
+    <script defer src="online.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#preview" id="skip"></a>
+    <header class="masthead">
+        <a class="brand" href="#overview"><img src="../assets/sprites/tray-cat.png" alt="">Petty <span>UI</span></a>
+        <div class="toolbar">
+            <label><span id="language-label"></span> <select id="language"><option value="ru">Русский</option><option value="en">English</option></select></label>
+        </div>
+    </header>
+    <div class="catalog">
+        <aside>
+            <nav id="navigation"></nav>
+        </aside>
+        <main id="preview" tabindex="-1">
+            <div class="page-heading">
+                <p id="edition"></p>
+                <h1 id="page-title" tabindex="-1"></h1>
+                <p id="page-summary"></p>
+            </div>
+            <nav id="states"></nav>
+            <div id="stage"></div>
+        </main>
+    </div>
+    <noscript>Для просмотра каталога включите JavaScript. Enable JavaScript to view the catalog.</noscript>
+</body>
+</html>
