@@ -1,9 +1,7 @@
 "use strict";
 
 const petCreator = (() => {
-    const {data, demo, t, label, attrs, control, icon, field, input, option, actions, sprite,
-        windowFrame, go, render, onAction, locale} = catalog;
-    const selected = ["Выбранный окрас", "Selected coat"];
+    const {data, demo, t, label, attrs, locale} = catalog;
     const creator = {species: "cat", breed: "british-shorthair", coat: demo.pet.character, name: "Kitty"};
     const speciesName = species => species === "cat" ? "SpeciesCat" : "SpeciesDog";
     const breeds = ["cat", "dog"].map(species => [species, [...new Set(data.variants
@@ -104,82 +102,6 @@ const petCreator = (() => {
         };
     }
 
-    function originalForm(state, comparison = false, settingsReturn = "settings") {
-        const coats = coatsFor(creator.breed);
-        const index = Math.max(0, coats.findIndex(variant => variant.character === creator.coat));
-        const noAssets = state === "no-assets";
-        const replacing = state === "replace";
-        const close = comparison ? "creator-studies" : replacing ? settingsReturn : "overview";
-        const heading = noAssets || state === "corrupt" ? "NewPetTitle" : replacing ? "NewPetHeading" : "Welcome";
-        const error = {"asset-error": "AppearanceLoadError", "save-error": "PetSaveError", "no-assets": "NoSprites"}[state];
-        const invalid = state === "invalid";
-        return windowFrame("NewPetTitle", `
-            <form class="creator" id="creator-form">
-                <div class="creator-preview">
-                    ${noAssets ? "<span class='sprite' style='--sprite-size:192px'></span>" : sprite(coats[index].image, 192, 0, 8, t(selected), true)}
-                    <div class="coats">
-                        ${icon("←", "PreviousCoat", {id: "coat-previous", action: "previous", disabled: noAssets})}
-                        <span class="muted">${noAssets ? "—" : label("CoatPositionFormat", index + 1, coats.length)}</span>
-                        ${icon("→", "NextCoat", {id: "coat-next", action: "next", disabled: noAssets})}
-                    </div>
-                </div>
-                <div class="stack">
-                    <h2>${label(heading)}</h2>
-                    <p class="muted">${label("WizardDescription")}</p>
-                    ${field("SpeciesLabel", `<select id="creator-species"${attrs({disabled: noAssets})}>${noAssets ? option("", "—", true) :
-                        breeds.map(([species]) => option(species, t(speciesName(species)), species === creator.species)).join("")}</select>`)}
-                    ${field("BreedLabel", `<select id="creator-breed"${attrs({disabled: noAssets})}>${noAssets ? option("", "—", true) :
-                        breedsFor(creator.species).map(breed => option(breed, t(`Breed-${breed}`), breed === creator.breed)).join("")}</select>`)}
-                    ${field("NameLabel", input({id: "creator-name", value: noAssets ? "" : creator.name, maxlength: 24,
-                        disabled: noAssets, placeholder: noAssets ? "—" : null,
-                        autocomplete: "off", "aria-describedby": "creator-validation", "aria-invalid": invalid ? "true" : null}))}
-                    ${actions(control(replacing ? "Cancel" : "Quit", {href: close}),
-                        control("CreatePet", {type: "submit", className: "primary", disabled: noAssets}))}
-                </div>
-            </form>`, {width: 560, close, className: "creator-notice-host creator-original-window",
-            titleAccessory: notifications({id: "creator-validation", warning: state === "corrupt" ? "CorruptState" : null,
-                error, validation: invalid ? "NameInvalid" : null})});
-    }
-
-    function bindOriginal(state, root, {created, nameChanged} = {}) {
-        root.querySelector("#creator-species").addEventListener("change", event => {
-            chooseSpecies(event.target.value);
-            render({focusId: event.target.id});
-        });
-        root.querySelector("#creator-breed").addEventListener("change", event => {
-            chooseBreed(event.target.value);
-            render({focusId: event.target.id});
-        });
-        const name = root.querySelector("#creator-name");
-        const showValidation = bindNotifications(root, name, "creator-validation");
-        name.addEventListener("input", () => {
-            creator.name = name.value;
-            if (nameValid(name.value)) showValidation(null);
-            nameChanged?.(creator.name);
-        });
-        const moveCoat = (direction, id) => {
-            stepCoat(direction);
-            render({focusId: id});
-        };
-        onAction(root, {previous: target => moveCoat(-1, target.id), next: target => moveCoat(1, target.id)});
-        root.querySelector("form").addEventListener("submit", event => {
-            event.preventDefault();
-            if (state === "no-assets") return;
-            if (!nameValid(name.value)) {
-                showValidation("NameInvalid");
-                name.focus();
-                return;
-            }
-            if (created) {
-                created();
-                return;
-            }
-            demo.name = creator.name.trim();
-            demo.pet = data.variants.find(variant => variant.character === creator.coat);
-            go("scene");
-        });
-    }
-
     return {creator, speciesName, breedsFor, coatsFor, chooseBreed, chooseSpecies, stepCoat, nameValid, resetCreator,
-        originalForm, bindOriginal, notifications, bindNotifications, speakerNotice, observeNotice};
+        notifications, bindNotifications, speakerNotice, observeNotice};
 })();

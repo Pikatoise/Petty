@@ -10,10 +10,9 @@ const pocketCreator = (() => {
     const scenery = '<i class="pixel-cloud"></i><i class="pixel-ground"></i>';
     const cycle = (values, value, direction) => values[(values.indexOf(value) + direction + values.length) % values.length];
 
-    function portrait(image, size, {miniature = false, description} = {}) {
-        return `<div class="study-scene scene-pocket"${attrs({"aria-hidden": miniature ? "true" : null,
-            role: miniature ? null : "img", "aria-label": description})}>
-            ${scenery}${sprite(image, size, 0, 8, "", !miniature)}</div>`;
+    function portrait(image, description) {
+        return `<div class="study-scene scene-pocket" role="img" aria-label="${h(description)}">
+            ${scenery}${sprite(image, 124, 0, 8, "", true)}</div>`;
     }
 
     function form({title, selection, exit, warning, noAssets = false, unavailable = false}) {
@@ -28,14 +27,14 @@ const pocketCreator = (() => {
         const submit = `<button type="submit" class="study-submit"${attrs({disabled: noAssets || unavailable})}>
             ${label("CreatePet")} ${pixelIcon("check")}</button>`;
         const appearanceError = noAssets ? "NoSprites" : unavailable ? "AppearanceLoadError" : null;
-        return `<div class="pocket-case">
+        return `<div class="study-viewport"><form class="concept-pocket creator-notice-host" novalidate><div class="pocket-case">
             <header class="concept-header"><h2>${label(title)}</h2>
                 ${notifications({id: "study-error", warning, error: appearanceError, validation: error})}
             </header>
             <div class="pocket-screen">
                 ${appearanceError ? `<div class="study-scene scene-pocket" aria-hidden="true">
                     ${scenery}</div>`
-                    : portrait(coats[index].image, 124, {description})}
+                    : portrait(coats[index].image, description)}
                 <div><span data-live-name>${noAssets ? "—" : h(creator.name.trim()) || "—"}</span>
                     <small>${noAssets ? "— · —" : `${h(values.species)} · ${h(values.breed)}`}</small></div>
             </div>
@@ -57,10 +56,10 @@ const pocketCreator = (() => {
                     <a class="pocket-creator-cancel" href="#${exit.route}">${label(exit.caption)}</a>${submit}
                 </div>` : submit}
             </div>
-        </div>`;
+        </div></form></div>`;
     }
 
-    function bind(form, {selection, created, nameChanged}) {
+    function bind(form, {selection, created}) {
         const name = form.querySelector("#study-name");
         const showValidation = bindNotifications(form, name, "study-error");
         function showError(error) {
@@ -86,7 +85,6 @@ const pocketCreator = (() => {
             creator.name = name.value;
             form.querySelector("[data-live-name]").textContent = name.value.trim() || "—";
             if (selection.error !== "NameInvalid" || nameValid(name.value)) showError(null);
-            nameChanged?.(name.value);
         });
         form.addEventListener("submit", event => {
             event.preventDefault();
@@ -101,5 +99,5 @@ const pocketCreator = (() => {
         });
     }
 
-    return {form, bind, portrait, scenery};
+    return {form, bind, scenery};
 })();

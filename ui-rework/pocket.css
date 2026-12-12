@@ -14,7 +14,7 @@
     --pocket-shell: #b7a2d0;
     --pocket-shell-border: #574765;
     --pocket-shell-shadow: #917ca8;
-    --pocket-display: #dce6ad;
+    --pocket-display: repeating-linear-gradient(0deg, #72896412 0 1px, transparent 1px 4px), #dce6ad;
     --pocket-display-ink: #35402e;
     --pocket-display-border: #504858;
     --pocket-display-shadow: #d4c5df;
@@ -65,7 +65,6 @@
 .pocket-window input[aria-invalid=true] { border: 2px solid #862d3b; }
 .pocket-window input[type=checkbox] { accent-color: var(--pocket-brand); }
 .pocket-window .error { color: var(--pocket-error); }
-.pocket-window .online-status:empty { display: none; }
 .pocket-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .pocket-heading .control { flex: none; }
 .pocket-heading-actions { display: flex; align-items: center; gap: 8px; }

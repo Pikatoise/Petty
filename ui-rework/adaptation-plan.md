@@ -2,13 +2,13 @@
 
 The first-pet, settings, replacement confirmation, replacement form, and licenses previews are accepted. The [Pocket migration plan](pocket-migration-plan.md) covers the remaining HTML screens and their review.
 
-| Screen | Accepted preview | Original preview |
-| --- | --- | --- |
-| First pet | [Pocket](index.html#creator-studies/pocket) | [Creator](index.html#creator) |
-| Settings | [Pocket settings](index.html#pocket-settings) | [Settings](index.html#settings) |
-| Replacement confirmation | [Pocket confirmation](index.html#pocket-replace) | [Confirmation](index.html#replace) |
-| Replacement form | [Pocket replacement](index.html#pocket-creator/replace) | [Replacement](index.html#creator/replace) |
-| Licenses | [Pocket licenses](index.html#pocket-licenses) | [Licenses](index.html#licenses) |
+| Screen | Accepted preview |
+| --- | --- |
+| First pet | [Pocket](index.html#pocket-first-pet) |
+| Settings | [Pocket settings](index.html#pocket-settings) |
+| Replacement confirmation | [Pocket confirmation](index.html#pocket-replace) |
+| Replacement form | [Pocket replacement](index.html#pocket-creator/replace) |
+| Licenses | [Pocket licenses](index.html#pocket-licenses) |
 
 ## Preview states
 

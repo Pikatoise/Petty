@@ -5,6 +5,7 @@
         sprite, defaultPet, go, render, locale, bondStates, bondThresholds, settingsBond} = catalog;
     const {creator, speciesName, resetCreator, nameValid, speakerNotice, observeNotice} = petCreator;
     const settings = "pocket-settings";
+    const firstPet = "pocket-first-pet";
     const confirmation = "pocket-replace";
     const replacement = "pocket-creator";
     const licenses = "pocket-licenses";
@@ -22,6 +23,7 @@
     };
     const renameStatuses = {renamed: "NameSaved", invalid: "NameInvalid", save: "PetSaveError"};
     const programErrors = {preferences: "PreferencesError", autostart: "AutostartError"};
+    const preferencesSaved = ["Настройки сохранены.", "Settings saved."];
     const noticeErrors = new Set(["NameInvalid", "PetSaveError", ...Object.values(programErrors)]);
     const bondFeatures = [
         [bondThresholds.play, ["Питомец может сам позвать играть.", "Your pet can invite you to play."]],
@@ -33,8 +35,8 @@
     const tabs = {pet: ["Питомец", "Pet"], app: ["Приложение", "App"]};
     let activeTab = "pet";
     let renameDraft;
+    let appDraft;
     let currentNotice;
-    const originalLink = route => `<a class="study-entry" href="#${route}">${label(["Исходный макет", "Original preview"])}</a>`;
     const closeControl = (href, options) => icon(pixelIcon("close-circle"), "Close", {href, className: "pocket-close", ...options});
 
     function noticeContent(key, points) {
@@ -50,7 +52,7 @@
                     </li>`;
                 }).join("")}</ul>`;
         }
-        const glyph = key === "NameSaved" ? `<span class="pocket-notice-success">${pixelIcon("check")}</span>`
+        const glyph = key === "NameSaved" || key === preferencesSaved ? `<span class="pocket-notice-success">${pixelIcon("check")}</span>`
             : `<span class="creator-notice-icon${noticeErrors.has(key) ? "" : " is-warning"}" aria-hidden="true"></span>`;
         return `<div class="creator-notice-row">${glyph}<p>${label(key)}</p></div>`;
     }
@@ -69,7 +71,7 @@
                     ${speakerNotice(`<div id="pocket-settings-alert" role="alert">${failure ? content : ""}</div>
                         <div id="pocket-settings-status" role="status">${failure ? "" : content}</div>`,
                         {id: "pocket-settings-notice", className: "pocket-settings-notice", hidden: !key})}
-                    ${closeControl("scene", {action: "leave-settings"})}
+                    ${closeControl("pocket-scene", {action: "leave-settings"})}
                 </div>
             </header>
             <div class="pocket-tabs" role="tablist" aria-label="${label("SettingsTitle")}">
@@ -101,8 +103,8 @@
                     ${canRename ? "" : `<span class="pocket-visually-hidden" id="pocket-rename-availability">${label("RenameLocked")}</span>`}
                 </form>
                 <div class="pocket-pet-actions">
-                    ${control("TutorialOpen", {href: `tutorial/replay/${settingsRoute(state)}`,
-                        ...(tab === "pet" && previous?.id === "tutorial" && previous.context[0] === settings ? initialFocus : {})})}
+                    ${control("TutorialOpen", {href: `pocket-tutorial/replay/${settingsRoute(state)}`,
+                        ...(tab === "pet" && previous?.id === "pocket-tutorial" && previous.context[0] === settings ? initialFocus : {})})}
                     ${control("CreateNew", {href: confirmation + source, className: "subtle", action: "leave-settings",
                         ...(tab === "pet" && (previous?.id === confirmation || previous?.id === replacement) ? initialFocus : {})})}
                 </div>
@@ -112,6 +114,7 @@
                     ["system", t("LanguageSystem")], ["ru", "Русский"], ["en", "English"]
                 ].map(([value, name]) => option(value, name, value === demo.language)).join("")}</select>`)}
                 <label class="pocket-check">${input({id: "autostart", type: "checkbox", checked: demo.autostart})} ${label("Autostart")}</label>
+                ${control("Save", {id: "save-app", className: "primary", disabled: true})}
                 ${icon(pixelIcon("copyright"), "Licenses", {href: licenses + source, className: "pocket-copyright",
                     ...(tab === "app" && previous?.id === licenses ? initialFocus : {})})}
             </section>
@@ -230,43 +233,66 @@
             renameDraft.status = null;
             name.removeAttribute("aria-invalid");
         });
-        language.addEventListener("change", () => {
-            if (state === "preferences") {
-                language.value = demo.language;
+        const saveApp = root.querySelector("#save-app");
+        function updateSaveButton() {
+            saveApp.disabled = language.value === demo.language && autostart.checked === demo.autostart;
+        }
+        function editApp() {
+            appDraft = {language: language.value, autostart: autostart.checked};
+            updateSaveButton();
+            if (currentNotice?.key === preferencesSaved || Object.values(programErrors).includes(currentNotice?.key)) {
+                showNotice(null);
+            }
+        }
+        if (appDraft) {
+            language.value = appDraft.language;
+            autostart.checked = appDraft.autostart;
+            updateSaveButton();
+        }
+        language.addEventListener("change", editApp);
+        autostart.addEventListener("change", editApp);
+        saveApp.addEventListener("click", () => {
+            const languageChanged = language.value !== demo.language;
+            if (state === "preferences" && languageChanged) {
                 showNotice("PreferencesError", language);
                 return;
             }
-            demo.language = language.value;
-            locale.value = demo.language === "system" ? "ru" : demo.language;
-            render({focusId: language.id});
-        });
-        autostart.addEventListener("change", () => {
-            if (state === "autostart") {
-                autostart.checked = demo.autostart;
+            if (state === "autostart" && autostart.checked !== demo.autostart) {
                 showNotice("AutostartError", autostart);
                 return;
             }
+            demo.language = language.value;
             demo.autostart = autostart.checked;
+            appDraft = null;
+            updateSaveButton();
+            showNotice(preferencesSaved, languageChanged ? language : autostart);
+            if (languageChanged) {
+                locale.value = demo.language === "system" ? "ru" : demo.language;
+                render({focusId: language.id});
+            }
         });
     }
 
     add(settings, "pocket", "SettingsTitle", settingsStates, (state, previous) => {
         const sameState = previous?.id === settings && previous.state === state;
-        const returning = previous?.id === "tutorial" && previous.context[0] === settings
+        const returning = previous?.id === "pocket-tutorial" && previous.context[0] === settings
             && (previous.context[1] ?? "default") === state;
         const fromLicenses = previous?.id === licenses && (previous.context[0] ?? "default") === state;
         const fromReplacement = (previous?.id === confirmation || previous?.id === replacement)
             && (previous.context[0] ?? "default") === state;
-        if (renameDraft?.state !== state || (!sameState && !returning && !fromLicenses && !fromReplacement)) {
+        const fromAccount = ["pocket-account", "pocket-friends"].includes(previous?.id) && previous.context[0] === settings
+            && (previous.context[1] ?? "default") === state;
+        if (renameDraft?.state !== state || (!sameState && !returning && !fromLicenses && !fromReplacement && !fromAccount)) {
             renameDraft = {state, name: state === "invalid" ? "" : demo.name, status: renameStatuses[state]};
+            appDraft = null;
             const key = renameDraft.status ?? programErrors[state];
             currentNotice = key ? {key, origin: {preferences: "app-language", autostart: "autostart"}[state] ?? "pet-name"} : null;
         }
         if (!sameState) {
-            const showProgram = fromLicenses || (!returning && !fromReplacement && programErrors[state]);
+            const showProgram = fromLicenses || fromAccount || (!returning && !fromReplacement && programErrors[state]);
             activeTab = showProgram ? "app" : "pet";
         }
-        return settingsView(state, previous, renameDraft, activeTab, currentNotice) + originalLink(state === "default" ? "settings" : `settings/${state}`);
+        return settingsView(state, previous, renameDraft, activeTab, currentNotice);
     }, bindSettings, presentation);
 
     add(confirmation, "pocket", "ConfirmReplace", {default: normal}, (_, previous, [sourceState]) => {
@@ -293,13 +319,34 @@
         dialog.showModal();
     }, presentation);
 
-    const recovery = state => state === "corrupt" || state === "no-assets";
+    const firstSelection = {slot: "species"};
+    const defaultAppearance = data.variants.find(item => item.image === defaultPet);
+    const savePet = () => {
+        demo.name = creator.name.trim();
+        demo.pet = data.variants.find(item => item.character === creator.coat);
+        demo.needs = demo.initialNeeds();
+        go("pocket-scene");
+    };
+
+    add(firstPet, "pocket", ["Первый питомец", "First pet"], {default: normal}, (_, previous) => {
+        if (previous?.id !== firstPet) {
+            resetCreator(defaultAppearance);
+            firstSelection.slot = "species";
+            firstSelection.error = null;
+        }
+        return pocketCreator.form({
+            title: ["Карманный питомец", "Pocket pet"], selection: firstSelection,
+            exit: {route: "pocket-tutorial", caption: "Cancel"}
+        });
+    }, (_, root) => pocketCreator.bind(root.querySelector("form"), {selection: firstSelection, created: savePet}), presentation);
+
+    const recovery = (state, sourceState) => state === "corrupt" || state === "no-assets" || sourceState === "recovery";
     const selection = {slot: "species"};
     let unavailableCoat;
     function creatorView(state, previous, [sourceState]) {
-        const recovering = recovery(state);
-        if (previous?.id !== replacement || recovery(previous.state) !== recovering) {
-            resetCreator(recovering ? data.variants.find(item => item.image === defaultPet) : demo.pet);
+        const recovering = recovery(state, sourceState);
+        if (previous?.id !== replacement || recovery(previous.state, previous.context[0]) !== recovering) {
+            resetCreator(recovering ? defaultAppearance : demo.pet);
             selection.slot = "species";
         }
         if (previous?.id !== replacement || previous.state !== state) {
@@ -310,25 +357,22 @@
                 selection.slot = "coat";
             }
         }
-        return `<div class="study-viewport"><form novalidate class="concept concept-pocket creator-notice-host" id="study-form">
-            ${pocketCreator.form({
-                title: "NewPetTitle", selection,
-                exit: recovering ? {route: "overview", caption: "Quit"} : {route: settingsRoute(sourceState), caption: "Cancel"},
-                warning: state === "corrupt" ? "CorruptState" : null,
-                noAssets: state === "no-assets",
-                unavailable: state === "asset-error" && creator.coat === unavailableCoat
-            })}
-        </form></div>` + originalLink(`creator/${state}`);
+        return pocketCreator.form({
+            title: "NewPetTitle", selection,
+            exit: sourceState === "recovery" ? {route: "pocket-system/recovery", caption: "Cancel"}
+                : recovering ? {route: "pocket-tutorial", caption: "Quit"} : {route: settingsRoute(sourceState), caption: "Cancel"},
+            warning: state === "corrupt" ? "CorruptState" : null,
+            noAssets: state === "no-assets",
+            unavailable: state === "asset-error" && creator.coat === unavailableCoat
+        });
     }
 
     add(replacement, "pocket", "NewPetTitle", creatorStates, creatorView, (state, root) => {
-        pocketCreator.bind(root.querySelector("#study-form"), {
+        pocketCreator.bind(root.querySelector("form"), {
             selection,
             created: () => {
                 if (state === "save-error") return "PetSaveError";
-                demo.name = creator.name.trim();
-                demo.pet = data.variants.find(item => item.character === creator.coat);
-                go("scene");
+                savePet();
             }
         });
     }, presentation);
@@ -341,7 +385,7 @@
             </header>
             <pre class="pocket-display pocket-body pocket-licenses" tabindex="0" lang="en"
                  aria-label="${label("Licenses")}">${h(data.licenses)}</pre>
-        </section>` + originalLink("licenses"), (_, root) => {
+        </section>`, (_, root) => {
         const licenseWindow = root.querySelector(".pocket-window");
         licenseWindow.addEventListener("keydown", event => {
             if (event.key === "Escape") licenseWindow.querySelector(".pocket-close").click();
