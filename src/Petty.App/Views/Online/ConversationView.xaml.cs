@@ -43,13 +43,14 @@ public partial class ConversationView : UserControl
         _letters.Clear();
         _shown.Clear();
         FriendLogin.Text = string.Empty;
-        RetryButton.Visibility = EmptyText.Visibility = Visibility.Collapsed;
+        OlderButton.Visibility = RetryButton.Visibility = EmptyText.Visibility = Visibility.Collapsed;
     }
     internal async Task OpenAsync(Friend friend)
     {
         Reset();
         _friend = friend;
         FriendLogin.Text = friend.Login;
+        Portrait.Source = PetPortrait.Get(friend.PetAssetId);
         await LoadOlderAsync();
     }
     internal async Task LoadOlderAsync()
@@ -93,7 +94,7 @@ public partial class ConversationView : UserControl
                 }
                 foreach (LetterHistoryItem letter in page.Items.Where(l => _shown.Add(l.Id)))
                 {
-                    _letters.Insert(0, new MessageRow(letter, letter.SenderId == _online.Account?.UserId));
+                    _letters.Insert(0, new MessageRow(letter, letter.SenderId == _online.Account?.UserId, FriendLogin.Text));
                 }
                 _cursor = page.NextCursor;
                 bool first = _initial;
@@ -128,6 +129,7 @@ public partial class ConversationView : UserControl
             _loading = false;
             if (generation == _generation)
             {
+                OlderButton.Visibility = success && _cursor is not null ? Visibility.Visible : Visibility.Collapsed;
                 RetryButton.Visibility = success ? Visibility.Collapsed : Visibility.Visible;
             }
         }
@@ -163,8 +165,9 @@ public partial class ConversationView : UserControl
         }
         return null;
     }
-    private sealed record MessageRow(LetterHistoryItem Letter, bool Outgoing)
+    private sealed record MessageRow(LetterHistoryItem Letter, bool Outgoing, string Contact)
     {
+        public string Sender => Outgoing ? Localization.Text("PocketYou") : Contact;
         public string Body => Letter.Body;
         public string Timestamp => Letter.SentAtUtc.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture);
         public string ReadStatus => Letter.ReadAtUtc is { } read

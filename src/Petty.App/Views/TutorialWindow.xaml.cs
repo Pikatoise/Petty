@@ -21,8 +21,8 @@ public partial class TutorialWindow : Window
         InitializeComponent();
         _pages = [new TutorialWelcomePage(media), new TutorialFeedingPage(media),
             new TutorialInteractionPage(media), new TutorialTrayPage(media)];
-        AdaptiveWindowLayout.Attach(this);
-        SizeChanged += (_, _) => NextButton.MaxWidth = Width < 400 ? 96 : 180;
+        AdaptiveWindowLayout.Attach(this, AdaptiveWindowLayout.TutorialScale);
+        SizeChanged += (_, _) => NextButton.MaxWidth = Width < 400 * AdaptiveWindowLayout.TutorialScale ? 112 : 250;
         Closed += (_, _) =>
         {
             PageFrame.NavigationService.StopLoading();
@@ -61,19 +61,20 @@ public partial class TutorialWindow : Window
 
     private void ShowPage(int page)
     {
+        ErrorText.Text = string.Empty;
         _page = Math.Clamp(page, 0, _pages.Length - 1);
         PageFrame.Navigate(_pages[_page]);
         PagePosition.Text = $"{_page + 1} / {_pages.Length}";
         PreviousButton.IsEnabled = _page > 0;
         bool last = _page == _pages.Length - 1;
         SkipButton.Visibility = last ? Visibility.Collapsed : Visibility.Visible;
-        string nextKey = last ? (_firstRun ? "CreatePet" : "TutorialClose") : "TutorialNext";
-        NextButton.SetResourceReference(StyleProperty, last ? "CozyPrimaryButton" : "TutorialArrowButton");
+        string nextKey = last ? (_firstRun ? "PocketAdopt" : "TutorialClose") : "TutorialNext";
+        NextButton.SetResourceReference(StyleProperty, last ? "PocketPrimaryButton" : "TutorialArrowButton");
         NextButton.Width = last ? double.NaN : 40;
         NextButton.Padding = last ? new Thickness(12, 4, 12, 4) : new Thickness(0);
-        NextButton.Content = new TextBlock
+        NextButton.Content = !last ? new Image { Width = 24, Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Petty;component/Resources/Icons/arrow-right.png")) } : new TextBlock
         {
-            Text = last ? Localization.Text(nextKey) : "→",
+            Text = Localization.Text(nextKey),
             FontSize = last ? 14 : 20,
             TextWrapping = TextWrapping.Wrap,
             TextAlignment = TextAlignment.Center

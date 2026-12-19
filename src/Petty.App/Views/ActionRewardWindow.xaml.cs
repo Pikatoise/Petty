@@ -19,6 +19,8 @@ internal partial class ActionRewardWindow : Window
     {
         _log = log;
         InitializeComponent();
+        Width *= AdaptiveWindowLayout.UiScale;
+        Height *= AdaptiveWindowLayout.UiScale;
         _handle = new WindowInteropHelper(this).EnsureHandle();
         _source = HwndSource.FromHwnd(_handle);
         _source.AddHook(HitTest);
@@ -34,9 +36,15 @@ internal partial class ActionRewardWindow : Window
         }
     }
 
-    public void Start(string caption, TimeSpan now, PetWindow pet, ScreenRect? bounds)
+    public void Start(string caption, TimeSpan now, PetWindow pet, ScreenRect? bounds, string? icon = null, string? amount = null, bool full = false)
     {
-        Caption.Text = caption;
+        System.Windows.Automation.AutomationProperties.SetName(Bubble, caption);
+        ImageSource? image = icon is null ? null : (ImageSource)FindResource(icon);
+        FirstIcon.Source = SecondIcon.Source = ThirdIcon.Source = image;
+        FirstIcon.Visibility = image is null ? Visibility.Collapsed : Visibility.Visible;
+        SecondIcon.Visibility = ThirdIcon.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+        Caption.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
+        Caption.Text = amount is null ? caption : "+" + amount;
         _started = now;
         Place(now, pet, bounds);
         Show();

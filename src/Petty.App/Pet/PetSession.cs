@@ -622,7 +622,10 @@ public sealed class PetSession : IDisposable
         {
             amount = "<" + 0.01.ToString(CultureInfo.CurrentCulture);
         }
-        ShowReaction(string.Format(CultureInfo.CurrentCulture, Localization.Text(key), amount));
+        bool meal = reward.Activity == PetActivity.Eating;
+        ShowReaction(string.Format(CultureInfo.CurrentCulture, Localization.Text(key), amount),
+            meal ? "RewardFood" : "RewardHeart", amount,
+            (meal ? _runtime.Needs.Satiety : _runtime.Needs.Happiness) >= Needs.Maximum);
     }
 
     private void OnBondDayChanged(object? sender, EventArgs e) => StateChanged?.Invoke(this, "bond-day");
@@ -635,7 +638,7 @@ public sealed class PetSession : IDisposable
         }
     }
 
-    private void ShowReaction(string caption)
+    private void ShowReaction(string caption, string? icon = null, string? amount = null, bool full = false)
     {
         if (_reward is null)
         {
@@ -643,7 +646,7 @@ public sealed class PetSession : IDisposable
             _reward.Attach(_window.Attachment.Mode);
         }
 
-        _reward.Start(caption, _clock.Read(Timestamp()), _window, _surface.PrimaryDisplay?.Bounds);
+        _reward.Start(caption, _clock.Read(Timestamp()), _window, _surface.PrimaryDisplay?.Bounds, icon, amount, full);
         SyncFrameInterval();
     }
 
@@ -765,7 +768,7 @@ public sealed class PetSession : IDisposable
         double bottom = Math.Min(work.Bottom, WalkArea.FloorY);
         var usable = new ScreenRect(left, top, Math.Max(1, right - left), Math.Max(1, bottom - top));
         double dpi = _window.DpiScale;
-        double menuScale = InteractionMenuPlacement.ScaleForDisplay(SpriteDisplayScale.ForDisplay(display.Bounds), dpi);
+        double menuScale = AdaptiveWindowLayout.UiScale * InteractionMenuPlacement.ScaleForDisplay(SpriteDisplayScale.ForDisplay(display.Bounds), dpi);
         _menu.Place(InteractionMenuPlacement.Place(usable, x, y,
             _menu.ContentWidth * dpi * menuScale, InteractionMenuWindow.MenuHeight * dpi * menuScale));
     }

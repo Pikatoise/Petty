@@ -10,8 +10,11 @@ namespace Petty.App.Views;
 /// <summary>Collects the name and appearance; application composition creates the pet.</summary>
 public partial class CreationWizardWindow : Window
 {
-    private sealed record SpeciesOption(string Id, string Label);
-    private BreedOption[] _breeds = [];
+    private readonly string[] _species;
+    private BreedOption[] _options = [];
+    private int _speciesIndex;
+    private int _breedIndex;
+    private readonly BreedOption[] _breeds;
     private sealed record BreedOption(SpriteVariant Variant, string Label);
     private readonly IReadOnlyList<SpriteVariant> _variants;
     private SpriteVariant[] _coats = [];
@@ -26,18 +29,17 @@ public partial class CreationWizardWindow : Window
         _variants = variants;
         InitializeComponent();
         AdaptiveWindowLayout.Attach(this);
-        SizeChanged += (_, _) => UpdateColumns();
+
         if (!firstRun)
         {
             SetResourceReference(TitleProperty, "NewPetTitle");
-            HeaderText.SetResourceReference(TextBlock.TextProperty, "NewPetHeading");
             CancelButton.SetResourceReference(ContentControl.ContentProperty, "Cancel");
         }
         NameBox.Text = initialName;
         if (warning is { } text)
         {
+            WarningText.Tag = Petty.App.Resources.NoticeKind.Warning;
             WarningText.Text = text;
-            WarningBorder.Visibility = Visibility.Visible;
         }
         _previewTimer.Tick += OnPreviewTick;
         SelectedSheet = initialSheet;
@@ -47,20 +49,18 @@ public partial class CreationWizardWindow : Window
                 ?? group.FirstOrDefault(v => v.AssetId == PetCatalog.DefaultAssetId)
                 ?? group.OrderBy(v => v.AssetId, StringComparer.OrdinalIgnoreCase).First())
             .Select(v => new BreedOption(v, Localization.BreedName(v.BreedId))).ToArray();
-        SpeciesOption[] species = _breeds.Select(v => v.Variant.SpeciesId).Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(id => new SpeciesOption(id, Localization.SpeciesName(id))).ToArray();
-        SpeciesSelector.ItemsSource = species;
-        string? initialSpecies = _breeds.FirstOrDefault(v => v.Variant.AssetId == initialSheet?.Metadata.Character)?.Variant.SpeciesId;
-        SpeciesSelector.SelectedItem = species.FirstOrDefault(v => v.Id == initialSpecies)
-            ?? species.FirstOrDefault(v => v.Id == "cat") ?? species.FirstOrDefault();
-        BreedOption? initialBreed = _breeds.FirstOrDefault(v => v.Variant.AssetId == initialSheet?.Metadata.Character);
-        if (initialBreed is not null)
+        _species = _breeds.Select(v => v.Variant.SpeciesId).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (_species.Length > 0)
         {
-            BreedSelector.SelectedItem = initialBreed;
+            string species = _breeds.FirstOrDefault(v => v.Variant.AssetId == initialSheet?.Metadata.Character)?.Variant.SpeciesId ?? "cat";
+            _speciesIndex = Math.Max(0, Array.IndexOf(_species, species));
+            SelectSpecies(initialSheet?.Metadata.Character);
+            (initialSheet is null ? SpeciesSlot : CoatSlot).IsChecked = true;
         }
-
-        if (BreedSelector.SelectedItem is null)
+        else
         {
+            Slots.IsEnabled = NameBox.IsEnabled = PreviousCoatButton.IsEnabled = NextCoatButton.IsEnabled = false;
+            LiveName.Text = "—";
             ErrorText.Text = Localization.Text("NoSprites");
             CreateButton.IsEnabled = false;
         }
@@ -68,46 +68,37 @@ public partial class CreationWizardWindow : Window
         Closed += (_, _) => _previewTimer.Stop();
     }
 
+    internal Func<string, SpriteVariant, bool>? SaveRequested
+    {
+        get; set;
+    }
     public string ConfirmedName { get; private set; } = string.Empty;
 
-    private void UpdateColumns()
-    {
-        bool narrow = Width < 560;
-        LayoutGrid.ColumnDefinitions[0].Width = narrow ? new GridLength(1, GridUnitType.Star) : new GridLength(192);
-        LayoutGrid.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-        Grid.SetColumn(FormPanel, narrow ? 0 : 1);
-        Grid.SetRow(FormPanel, narrow ? 1 : 0);
-        FormPanel.Margin = narrow ? new Thickness(0, 16, 0, 0) : new Thickness(22, 0, 0, 0);
-        PreviewBorder.HorizontalAlignment = narrow ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
-        PreviewBorder.Width = narrow ? Math.Min(192, Math.Max(1, Width - 80)) : double.NaN;
-        PreviewImage.Width = narrow ? PreviewBorder.Width : 192;
-        PreviewImage.Height = PreviewImage.Width;
-    }
     public SpriteVariant? SelectedVariant => _coats.Length == 0 ? null : _coats[_coatIndex];
     public SpriteSheet? SelectedSheet
     {
         get; private set;
     }
 
-    private void OnSpeciesChanged(object sender, SelectionChangedEventArgs e)
+    private void OnNameEdited(object sender, TextChangedEventArgs e)
     {
-        if (SpeciesSelector.SelectedItem is not SpeciesOption species)
+        LiveName.Text = string.IsNullOrWhiteSpace(NameBox.Text) ? "—" : NameBox.Text.Trim();
+        if (SelectedSheet is not null)
         {
-            return;
+            ErrorText.Text = string.Empty;
         }
-
-        BreedOption[] options = _breeds.Where(v => v.Variant.SpeciesId.Equals(species.Id, StringComparison.OrdinalIgnoreCase)).ToArray();
-        BreedSelector.ItemsSource = options;
-        BreedSelector.SelectedItem = options.FirstOrDefault(v => v.Variant.AssetId == PetCatalog.DefaultAssetId) ?? options.FirstOrDefault();
     }
 
-    private void OnBreedChanged(object sender, SelectionChangedEventArgs e)
+    private void SelectSpecies(string? preferred = null)
     {
-        if (BreedSelector.SelectedItem is not BreedOption breed)
-        {
-            return;
-        }
+        _options = _breeds.Where(v => v.Variant.SpeciesId.Equals(_species[_speciesIndex], StringComparison.OrdinalIgnoreCase)).ToArray();
+        _breedIndex = Math.Max(0, Array.FindIndex(_options, b => b.Variant.AssetId == (preferred ?? PetCatalog.DefaultAssetId)));
+        SelectBreed();
+    }
 
+    private void SelectBreed()
+    {
+        BreedOption breed = _options[_breedIndex];
         _coats = _variants.Where(v => v.SpeciesId.Equals(breed.Variant.SpeciesId, StringComparison.OrdinalIgnoreCase)
                 && v.BreedId.Equals(breed.Variant.BreedId, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(v => v.IsDefault).ThenBy(v => v.AssetId, StringComparer.OrdinalIgnoreCase).ToArray();
@@ -115,24 +106,45 @@ public partial class CreationWizardWindow : Window
         LoadSelectedCoat();
     }
 
-    private void OnPreviousCoat(object sender, RoutedEventArgs e) => ChangeCoat(-1);
-    private void OnNextCoat(object sender, RoutedEventArgs e) => ChangeCoat(1);
+    private void OnSlot(object sender, RoutedEventArgs e) => UpdateSelection();
 
-    private void ChangeCoat(int direction)
+    private void UpdateSelection()
     {
-        if (_coats.Length < 2)
-        {
-            return;
-        }
+        string species = Localization.SpeciesName(_species[_speciesIndex]);
+        string breed = _options[_breedIndex].Label;
+        Description.Text = $"{species} · {breed}";
+        (string label, int count) = SpeciesSlot.IsChecked == true ? (species, _species.Length) :
+            BreedSlot.IsChecked == true ? (breed, _options.Length) :
+            (string.Format(Localization.Text("CoatPositionFormat"), _coatIndex + 1, _coats.Length), _coats.Length);
+        CurrentValue.Text = label;
+        PreviousCoatButton.IsEnabled = NextCoatButton.IsEnabled = count > 1;
+    }
 
-        _coatIndex = (_coatIndex + direction + _coats.Length) % _coats.Length;
-        LoadSelectedCoat();
+    private void OnPreviousCoat(object sender, RoutedEventArgs e) => Step(-1);
+    private void OnNextCoat(object sender, RoutedEventArgs e) => Step(1);
+
+    private void Step(int direction)
+    {
+        if (SpeciesSlot.IsChecked == true)
+        {
+            _speciesIndex = (_speciesIndex + direction + _species.Length) % _species.Length;
+            SelectSpecies();
+        }
+        else if (BreedSlot.IsChecked == true)
+        {
+            _breedIndex = (_breedIndex + direction + _options.Length) % _options.Length;
+            SelectBreed();
+        }
+        else if (_coats.Length > 1)
+        {
+            _coatIndex = (_coatIndex + direction + _coats.Length) % _coats.Length;
+            LoadSelectedCoat();
+        }
     }
 
     private void LoadSelectedCoat()
     {
-        PreviousCoatButton.IsEnabled = NextCoatButton.IsEnabled = _coats.Length > 1;
-        CoatPositionText.Text = string.Format(Localization.Text("CoatPositionFormat"), _coatIndex + 1, _coats.Length);
+        UpdateSelection();
         if (SelectedVariant is not { } variant)
         {
             return;
@@ -196,6 +208,11 @@ public partial class CreationWizardWindow : Window
             return;
         }
 
+        if (SaveRequested?.Invoke(name, SelectedVariant) == false)
+        {
+            ErrorText.Text = Localization.Text("PetSaveError");
+            return;
+        }
         ConfirmedName = name;
         DialogResult = true;
     }

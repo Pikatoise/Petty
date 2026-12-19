@@ -71,9 +71,9 @@ internal static partial class Program
             var dashboard = (SocialDashboard)window.FindName("DashboardPage");
             PumpUntil(() => ((TextBlock)dashboard.FindName("UserLogin")).Text == "verification" &&
                 ((ItemsControl)dashboard.FindName("FriendsList")).Items.Count == 1);
-            Require(window.Width == 520 && window.Height == 580, "Successful login did not resize the social window.");
+            Require(window.Width == 315 && window.Height == 354, "Login resized the account window.");
             client.InvalidateAsync(client.SessionId!.Value).GetAwaiter().GetResult();
-            PumpUntil(() => window.Width == 380 && window.Height == 480);
+            PumpUntil(() => window.Width == 315 && window.Height == 354 && ((FrameworkElement)window.FindName("AuthPage")).Visibility == Visibility.Visible);
         }
         finally
         {
@@ -133,6 +133,8 @@ internal static partial class Program
             ((Button)dashboard.FindName("AddButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             PumpUntil(() => handler.Started);
             Require(!((UIElement)window.Content).IsEnabled, "Delayed friend mutation did not hold the busy state.");
+            Require(window.BusyCover.Visibility == Visibility.Visible && window.StatusText.Text.Length == 0,
+                "Busy account must use only the loading spinner.");
             ((Button)dashboard.FindName("AddButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             online.Publish(account, [friend], new([], []), null, client.SessionId, mailboxRefreshed: false);
             var panel = (ItemsControl)dashboard.FindName("FriendsList");

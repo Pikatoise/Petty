@@ -20,9 +20,11 @@ public sealed class TrayService : IDisposable
     private readonly Icon? _iconImage;
     private readonly IntPtr _iconHandle;
     private bool _disposed;
+    private readonly Func<Core.Domain.Needs> _needs;
 
-    public TrayService(string iconPath, IAppLog log)
+    public TrayService(string iconPath, IAppLog log, Func<Core.Domain.Needs> needs)
     {
+        _needs = needs;
         using var bitmap = new Bitmap(iconPath);
         _iconHandle = bitmap.GetHicon();
         _iconImage = Icon.FromHandle(_iconHandle);
@@ -60,6 +62,7 @@ public sealed class TrayService : IDisposable
             return;
         }
         var popup = new TrayPopupWindow();
+        popup.SetNeeds(_needs());
         _popup = popup;
         popup.Closed += (_, _) => _popup = null;
         popup.SettingsRequested += (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty);

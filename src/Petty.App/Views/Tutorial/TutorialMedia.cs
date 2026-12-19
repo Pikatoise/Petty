@@ -16,7 +16,8 @@ internal sealed class TutorialMedia
     {
         foreach (string species in new[] { "cat", "dog" })
         {
-            SpriteVariant variant = variants.FirstOrDefault(v => v.SpeciesId == species && v.IsDefault)
+            SpriteVariant variant = variants.FirstOrDefault(v => v.SpeciesId == species && v.AssetId == Petty.Core.Domain.PetCatalog.DefaultAssetId)
+                ?? variants.FirstOrDefault(v => v.SpeciesId == species && v.IsDefault)
                 ?? variants.FirstOrDefault(v => v.SpeciesId == species) ?? variants.First();
             _sheets[species] = SpriteSheetLoader.Load(variant.Directory, variant.AssetId);
         }

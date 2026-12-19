@@ -25,7 +25,7 @@ internal static partial class Program
         }
     }
 
-    private static void CheckPetWindowPlacement()
+    private static void CheckPetWindowPlacement(string output)
     {
         var log = new PlacementVerificationLog();
         SpriteSheet sheet = PostmanCoordinator.LoadMailSheet(null);
@@ -78,7 +78,7 @@ internal static partial class Program
             window.MoveTo(101, 999);
             Require(window.PlacementRect.Left == 101, "An external native move was not repaired.");
 
-            CheckReactionAndBowlLayer(window, log);
+            CheckReactionAndBowlLayer(window, log, output);
         }
         finally
         {
@@ -87,7 +87,7 @@ internal static partial class Program
         }
     }
 
-    private static void CheckReactionAndBowlLayer(PetWindow pet, IAppLog log)
+    private static void CheckReactionAndBowlLayer(PetWindow pet, IAppLog log, string output)
     {
         var bowl = new PropWindow(PropImage.Load(System.IO.Path.Combine(EmbeddedContent.Sprites, "bowl-empty.png")), true, log);
         var reaction = new ActionRewardWindow(log);
@@ -107,7 +107,12 @@ internal static partial class Program
                 "The eating pet did not cover the bowl.");
 
             var bounds = new ScreenRect(left, -10000, 1280, 720);
-            reaction.Start("Happiness +5", TimeSpan.Zero, pet, bounds);
+            reaction.Start("Satiety +5", TimeSpan.Zero, pet, bounds, "RewardFood", "5", true);
+            Require(reaction.ThirdIcon.IsVisible && !reaction.Caption.IsVisible, "Full needs must display three icons.");
+            Render(reaction, System.IO.Path.Combine(output, "reward-full.png"));
+            reaction.Start("Happiness +5", TimeSpan.Zero, pet, bounds, "RewardHeart", "5");
+            Require(!reaction.SecondIcon.IsVisible && reaction.Caption.Text == "+5", "A partial reward must show the gain.");
+            Render(reaction, System.IO.Path.Combine(output, "reward-gain.png"));
             nint handle = new WindowInteropHelper(reaction).Handle;
             Require(reaction.IsVisible && DesktopWindowService.GetScreenRect(handle).Left == left,
                 "The reward was cut off at the left edge.");

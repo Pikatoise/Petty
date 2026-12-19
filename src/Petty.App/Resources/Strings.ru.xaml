@@ -1,4 +1,4 @@
-<ResourceDictionary
+﻿<ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
@@ -80,7 +80,8 @@
     <sys:String x:Key="PetSaveError">Не удалось сохранить питомца. Проверьте доступ к папке данных и повторите попытку. Подробности — в petty.log.</sys:String>
     <sys:String x:Key="NameInvalid">Введите имя от 1 до 24 символов без управляющих знаков.</sys:String>
     <sys:String x:Key="AppearanceFormat">Вид: {0} · Порода: {1}</sys:String>
-    <sys:String x:Key="ConfirmNew">Создать нового питомца? Текущий питомец и его сохранение будут заменены.</sys:String>
+    <sys:String x:Key="ConfirmNew">Текущий питомец и его резервная копия будут удалены сразу. Отменить это действие нельзя.</sys:String>
+    <sys:String x:Key="ReplacementError">Не удалось удалить сохранение питомца. Проверьте доступ к папке данных и повторите попытку.</sys:String>
     <sys:String x:Key="ConfirmReplace">Заменить питомца</sys:String>
     <sys:String x:Key="PreferencesError">Не удалось сохранить настройки. Проверьте журнал и повторите попытку.</sys:String>
     <sys:String x:Key="Welcome">Выберите себе своего Petty</sys:String>
@@ -234,4 +235,33 @@
     <sys:String x:Key="BondClose">Привязанность {0}/{1}. Можно изменить имя питомца.</sys:String>
     <sys:String x:Key="RenameLocked">Имя можно изменить при 9 очках привязанности.</sys:String>
     <sys:String x:Key="InitiativeCheckIn">Есть кто-нибудь?</sys:String>
+    <sys:String x:Key="PocketPet">Питомец</sys:String>
+    <sys:String x:Key="PocketApp">Приложение</sys:String>
+    <sys:String x:Key="PocketSaved">Настройки сохранены.</sys:String>
+    <sys:String x:Key="PocketYes">Да</sys:String>
+    <sys:String x:Key="PocketNo">Нет</sys:String>
+    <sys:String x:Key="PocketBreed">Порода</sys:String>
+    <sys:String x:Key="PocketCoat">Окрас</sys:String>
+    <sys:String x:Key="PocketPrevious">Предыдущее значение</sys:String>
+    <sys:String x:Key="PocketNext">Следующее значение</sys:String>
+    <sys:String x:Key="PocketNetwork">Сеть</sys:String>
+    <sys:String x:Key="PocketFirstPet">Карманный питомец</sys:String>
+    <sys:String x:Key="PocketInvite">Питомец может сам позвать играть.</sys:String>
+    <sys:String x:Key="PocketGreet">Питомец может поздороваться один раз за запуск.</sys:String>
+    <sys:String x:Key="PocketRename">Можно изменить имя питомца.</sys:String>
+    <sys:String x:Key="PocketOlder">Ранние письма</sys:String>
+    <sys:String x:Key="PocketYou">Вы</sys:String>
+    <sys:String x:Key="PocketHistory">История</sys:String>
+    <sys:String x:Key="PocketCount">Писем: {0}</sys:String>
+    <sys:String x:Key="PocketShow">Показать пароль</sys:String>
+    <sys:String x:Key="PocketHide">Скрыть пароль</sys:String>
+    <sys:String x:Key="PocketState">Состояние</sys:String>
+    <sys:String x:Key="PocketClip">Анимация</sys:String>
+    <sys:String x:Key="PocketFPS">Кадр/с</sys:String>
+    <sys:String x:Key="PocketFood">Корм</sys:String>
+    <sys:String x:Key="PocketArea">Область движения</sys:String>
+    <sys:String x:Key="PocketFloor">Пол</sys:String>
+    <sys:String x:Key="PocketTrayExit">Выйти</sys:String>
+    <sys:String x:Key="PocketMissing">Получатель недоступен. Выберите другого друга.</sys:String>
+    <sys:String x:Key="PocketAdopt">Приручить питомца</sys:String>
 </ResourceDictionary>

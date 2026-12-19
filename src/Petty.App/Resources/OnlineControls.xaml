@@ -3,15 +3,15 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="CozyControls.xaml" />
+        <ResourceDictionary Source="PocketControls.xaml" />
     </ResourceDictionary.MergedDictionaries>
-    <Style TargetType="Button" BasedOn="{StaticResource CozyButton}">
+    <Style TargetType="Button" BasedOn="{StaticResource PocketButton}">
         <Setter Property="Margin" Value="0,4,8,4" />
     </Style>
     <Style
         x:Key="OnlineIconButton"
         TargetType="Button"
-        BasedOn="{StaticResource CozyButton}">
+        BasedOn="{StaticResource PocketButton}">
         <Setter Property="Width" Value="32" />
         <Setter Property="Height" Value="32" />
         <Setter Property="MinWidth" Value="0" />
@@ -21,65 +21,19 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <Style TargetType="TextBox" BasedOn="{StaticResource CozyInput}">
+    <Style TargetType="TextBox" BasedOn="{StaticResource PocketInput}">
         <Setter Property="Margin" Value="0,4,0,12" />
     </Style>
-    <Style x:Key="OnlineSection" TargetType="Expander">
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Expander">
-                    <StackPanel>
-                        <ToggleButton
-                            Content="{TemplateBinding Header}"
-                            IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                            HorizontalContentAlignment="Stretch">
-                            <ToggleButton.Template>
-                                <ControlTemplate TargetType="ToggleButton">
-                                    <Border Background="Transparent" Padding="4,8">
-                                        <DockPanel>
-                                            <ui:SymbolIcon
-                                                x:Name="Chevron"
-                                                DockPanel.Dock="Left"
-                                                Symbol="ChevronRight24"
-                                                Foreground="{StaticResource CozyMuted}"
-                                                FontSize="20"
-                                                Width="22"
-                                                VerticalAlignment="Center" />
-                                            <ContentPresenter VerticalAlignment="Center" />
-                                        </DockPanel>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsChecked" Value="True">
-                                            <Setter TargetName="Chevron" Property="Symbol" Value="ChevronDown24" />
-                                        </Trigger>
-                                        <Trigger Property="IsKeyboardFocused" Value="True">
-                                            <Setter Property="Foreground" Value="{StaticResource CozyAccent}" />
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </ToggleButton.Template>
-                        </ToggleButton>
-                        <ContentPresenter x:Name="SectionContent" ContentSource="Content" />
-                    </StackPanel>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsExpanded" Value="False">
-                            <Setter TargetName="SectionContent" Property="Visibility" Value="Collapsed" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style TargetType="ComboBox" BasedOn="{StaticResource CozySelection}">
+    <Style TargetType="ComboBox" BasedOn="{StaticResource PocketSelection}">
         <Setter Property="Margin" Value="0,4,0,12" />
     </Style>
     <Style TargetType="PasswordBox">
-        <Setter Property="Height" Value="36" />
+        <Setter Property="Height" Value="38" />
         <Setter Property="Margin" Value="0,4,0,12" />
         <Setter Property="Padding" Value="8,6" />
-        <Setter Property="Background" Value="{StaticResource CozyBackground}" />
-        <Setter Property="Foreground" Value="{StaticResource CozyText}" />
-        <Setter Property="BorderBrush" Value="{StaticResource CozyBorder}" />
+        <Setter Property="Background" Value="{StaticResource PocketSurface}" />
+        <Setter Property="Foreground" Value="{StaticResource PocketText}" />
+        <Setter Property="BorderBrush" Value="{StaticResource PocketBorder}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Template">
             <Setter.Value>
@@ -94,7 +48,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                            <Setter TargetName="InputBorder" Property="BorderBrush" Value="{StaticResource CozyAccent}" />
+                            <Setter TargetName="InputBorder" Property="BorderBrush" Value="{StaticResource PocketAccent}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.5" />
@@ -105,15 +59,61 @@
         </Setter>
     </Style>
     <Style TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource CozyText}" />
+        <Setter Property="Foreground" Value="{StaticResource PocketText}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <Style x:Key="OnlineCard" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource CozySurface}" />
-        <Setter Property="BorderBrush" Value="{StaticResource CozyEdge}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Padding" Value="14" />
-        <Setter Property="Margin" Value="0,4,0,8" />
+    <Geometry x:Key="RefreshArrow">M9 2h6v1h2v1h2V2h3v9h-9V8h4V7h-1V6h-2V5h-4v1H8v1H7v1H6v2H5v1H2V9h1V7h1V5h2V4h1V3h2z</Geometry>
+    <Style x:Key="OnlineSpinner" TargetType="Control">
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="AutomationProperties.Name" Value="{DynamicResource OnlineWorking}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Control">
+                    <Viewbox>
+                        <Grid
+                            Width="24"
+                            Height="24"
+                            x:Name="Arrows"
+                            RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform>
+                                <RotateTransform />
+                            </Grid.RenderTransform>
+                            <Path Fill="#372E45" Data="{StaticResource RefreshArrow}" />
+                            <Path
+                                Fill="#372E45"
+                                Data="{StaticResource RefreshArrow}"
+                                RenderTransformOrigin="0.5,0.5">
+                                <Path.RenderTransform>
+                                    <RotateTransform Angle="180" />
+                                </Path.RenderTransform>
+                            </Path>
+                        </Grid>
+                    </Viewbox>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsVisible" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard Name="Spin">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="Arrows"
+                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                            From="0"
+                                            To="360"
+                                            Duration="0:0:1"
+                                            RepeatBehavior="Forever" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <RemoveStoryboard BeginStoryboardName="Spin" />
+                            </Trigger.ExitActions>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
+    <Style x:Key="OnlineCard" TargetType="Border" />
 </ResourceDictionary>

@@ -11,6 +11,7 @@ public partial class ComposeLetterWindow : OnlineWindow
     private MailQuota? _quota;
     private Guid? _quotaRecipient;
     private bool _ready;
+    private Guid? _requestedRecipient;
 
     internal ComposeLetterWindow(OnlineCoordinator online, Guid? recipient = null)
     {
@@ -26,9 +27,10 @@ public partial class ComposeLetterWindow : OnlineWindow
         {
             Friend[] friends = await Online.Client.GetFriendsAsync(Lifetime);
             _ready = false;
+            _requestedRecipient = recipient;
             FriendSelector.ItemsSource = friends;
             FriendSelector.SelectedValue = recipient;
-            if (FriendSelector.SelectedIndex < 0 && FriendSelector.Items.Count > 0)
+            if (recipient is null && FriendSelector.SelectedIndex < 0 && FriendSelector.Items.Count > 0)
             {
                 FriendSelector.SelectedIndex = 0;
             }
@@ -38,7 +40,7 @@ public partial class ComposeLetterWindow : OnlineWindow
     }
 
     private async void OnRefresh(object sender, RoutedEventArgs e) =>
-        await RunAsync(() => LoadRecipientsAsync((FriendSelector.SelectedItem as Friend)?.UserId));
+        await RunAsync(() => LoadRecipientsAsync((FriendSelector.SelectedItem as Friend)?.UserId ?? _requestedRecipient));
 
     private async Task LoadQuotaAsync()
     {
@@ -46,13 +48,15 @@ public partial class ComposeLetterWindow : OnlineWindow
         _quotaRecipient = null;
         if (FriendSelector.SelectedItem is Friend friend)
         {
+            _requestedRecipient = friend.UserId;
+            QuotaText.Text = string.Empty;
             _quota = await Online.Client.GetQuotaAsync(friend.UserId, Lifetime);
             _quotaRecipient = friend.UserId;
             QuotaText.Text = string.Format(Localization.Text("OnlineQuotaFormat"), _quota.UnreadCount, _quota.Limit);
         }
         else
         {
-            QuotaText.SetResourceReference(TextBlock.TextProperty, "OnlineNoFriends");
+            QuotaText.SetResourceReference(TextBlock.TextProperty, _requestedRecipient is null ? "OnlineNoFriends" : "PocketMissing");
         }
     }
 
@@ -68,6 +72,13 @@ public partial class ComposeLetterWindow : OnlineWindow
     {
         if (_ready)
         {
+            int count = BodyBox.Text.EnumerateRunes().Count();
+            Counter.Text = $"{count}/500";
+            Counter.Foreground = count > 500 ? System.Windows.Media.Brushes.DarkRed : (System.Windows.Media.Brush)FindResource("PocketText");
+            if (!Busy && _draft.Pending is null)
+            {
+                StatusText.Text = count > 0 && !LetterDraft.IsValidBody(BodyBox.Text) ? Localization.Text("OnlineLetterInvalid") : string.Empty;
+            }
             UpdateAvailability();
         }
     }
@@ -79,6 +90,11 @@ public partial class ComposeLetterWindow : OnlineWindow
             return;
         }
         bool frozen = _draft.Pending is not null;
+        RefreshButton.IsEnabled = !frozen;
+        if (!frozen && !Busy && _quota is not null && _quota.UnreadCount >= _quota.Limit && StatusText.Text.Length == 0)
+        {
+            Status("OnlineQuotaReached");
+        }
         FriendSelector.IsEnabled = !frozen;
         BodyBox.IsReadOnly = frozen;
         RetryText.Visibility = frozen && !_draft.Sent ? Visibility.Visible : Visibility.Collapsed;

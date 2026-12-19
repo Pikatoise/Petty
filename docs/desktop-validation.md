@@ -9,6 +9,7 @@ configurations for Debug guards or shared behavior changes.
 dotnet test Petty.Desktop.slnx -c Debug
 dotnet test Petty.Desktop.slnx -c Release
 
+dotnet run --project scripts/ContentVerification -c Debug
 dotnet run --project scripts/ContentVerification -c Release
 dotnet run --project src/Petty.Assets -c Release -- --verify
 ```
@@ -25,8 +26,10 @@ coat cycling and wraparound, and existing-coat recreation in RU/EN. It compares
 regenerated PNG bytes against the repository assets after WPF DPI initialization.
 
 Creator content is rendered without showing windows at 200% into `artifacts/verification/content/creator-*.png`.
+Debug also opens an invisible developer panel to verify stable dimensions and scrolling when expanding all sections.
 Adaptive layout checks cover RU/EN dialogs and tray content at normal and compact DIP budgets,
-including creator reflow and scrolling to final actions. Interaction action previews cover
+including Pocket window frames, the species/breed/coat selector, explicit per-tab
+settings saves, discarded drafts and scrolling to final actions. Interaction action previews cover
 720p, Full HD, the reference display and 4K at representative DPI scales.
 Tutorial checks exercise four independent WPF Pages in a Frame, passive scenes in RU/EN,
 first-run/replay navigation, fixed header/footer bounds, last-page Skip visibility,

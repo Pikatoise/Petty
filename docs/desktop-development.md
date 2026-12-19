@@ -12,7 +12,7 @@ dotnet run --project src/Petty.App
 ## Product and architecture
 
 - Target Windows 11 x64; Windows 10 is best effort. Keep one active local pet on
-  the primary monitor, Cozy Home UI, Russian/English and the custom tray popup.
+  the primary monitor, Pocket UI, Russian/English and the custom tray popup.
   Appearance definitions live in `assets/breed-designs.json` and PNG/JSON packs.
 - `Petty.Core` owns WPF/Win32-free domain rules, FSM, motion, clocks, scene math
   and persistence. `Petty.App` owns Windows integration, rendering and composition.
@@ -23,8 +23,18 @@ dotnet run --project src/Petty.App
 ## Behavior and persistence
 
 - Creation selects species, breed, coat and name; coat arrows wrap. Rename existing
-  pets in place while their bond is at nine points. Recreation needs confirmation
-  and a successful save before replacing the session. Closing Settings keeps the app running.
+  pets in place while their bond is at nine points. Confirming replacement clears the
+  state, backup and temporary copy before opening a fresh creator. Closing it exits.
+  Subsequent startup resumes creation without a tutorial. Preferences and the
+  signed-in account survive replacement. Each Settings tab has its own Save
+  action. Language and autostart are saved together. Switching tabs keeps drafts.
+  Closing Settings discards unsaved edits and keeps the app running.
+- Pocket windows measure once, then keep their viewport stable across focus,
+  tabs and expanded sections. Monitor bounds still constrain the window.
+  Center ordinary windows and dialogs on screen. Content scrolls with the mouse
+  wheel inside the frame without visible scrollbars. Speaker notices use a separate
+  pixel bubble and restore a minimized owner before opening.
+  UI scale is 75% of the design size, or 67.5% for the tutorial.
 - Needs decay during active running time, including lock/fullscreen and pet sleep.
   Freeze while closed or during PC sleep/hibernation; use monotonic active time
   without offline catch-up. Pets never die; awake/sleep cycles are session-local.

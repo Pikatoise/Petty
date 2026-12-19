@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Threading;
+using Petty.App.Resources;
 using Petty.Core.Diagnostics;
 using Petty.Core.Domain;
 
@@ -13,14 +13,13 @@ namespace Petty.App.Views;
 /// </summary>
 public partial class SettingsWindow : Window
 {
-    private static readonly Brush ErrorBrush = new SolidColorBrush(Color.FromRgb(0xB0, 0x00, 0x20));
+    private static readonly Brush ErrorBrush = new SolidColorBrush(Color.FromRgb(0x64, 0x23, 0x37));
     private static readonly Brush OkBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x6B, 0x2E));
 
     private readonly Localization _localization;
     private readonly IAppLog _log;
     private readonly string _breed;
     private readonly string _species;
-    private readonly DispatcherTimer _nameSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private string _savedName;
     private bool _ready;
     private PetBond _bond;
@@ -44,16 +43,7 @@ public partial class SettingsWindow : Window
         AutostartCheck.IsChecked = localization.Preferences.Autostart;
         UpdateAppearance();
         _ready = true;
-        _nameSaveTimer.Tick += (_, _) => SaveName();
-        Closing += (sender, e) =>
-        {
-            _nameSaveTimer.Stop();
-            if (PetNameRules.TryNormalize(NameBox.Text, out _, out _) && !SaveName())
-            {
-                e.Cancel = true;
-            }
-        };
-        Closed += (_, _) => _nameSaveTimer.Stop();
+        PetTitle.Text = petName;
         Loaded += (_, _) => NameBox.SelectAll();
     }
 
@@ -62,32 +52,39 @@ public partial class SettingsWindow : Window
     public event EventHandler? NewPetRequested;
 
     public event EventHandler? TutorialRequested;
-    public event EventHandler? AccountRequested;
 
     internal void UpdateBond(PetBond bond)
     {
         _bond = bond;
+        Points.Text = $"{bond.Points}/{PetBond.Close}";
         bool wasEditable = !NameBox.IsReadOnly;
         NameBox.IsReadOnly = bond.Points < PetBond.Close;
+        SaveNameButton.IsEnabled = !NameBox.IsReadOnly;
         if (NameBox.IsReadOnly && wasEditable)
         {
-            _nameSaveTimer.Stop();
             NameBox.Text = _savedName;
             StatusText.Text = string.Empty;
         }
 
-        string key = bond.Points switch
-        {
-            >= PetBond.Close => "BondClose",
-            >= PetBond.Greeting => "BondGreeting",
-            >= PetBond.Familiar => "BondFamiliar",
-            _ => "BondNew",
-        };
-        string description = string.Format(Text(key), bond.Points, PetBond.Close);
-        BondText.Text = NameBox.IsReadOnly ? $"{description} {Text("RenameLocked")}" : description;
     }
 
-    private void OnAccount(object sender, RoutedEventArgs e) => AccountRequested?.Invoke(this, EventArgs.Empty);
+    private void OnBond(object sender, RoutedEventArgs e)
+    {
+        (bool Unlocked, string Label) Level(int threshold, string key) => (_bond.Points >= threshold, $"{threshold} — {Text(key)}");
+        (bool Unlocked, string Label)[] levels = new[] { Level(PetBond.Familiar, "PocketInvite"), Level(PetBond.Greeting, "PocketGreet"), Level(PetBond.Close, "PocketRename") };
+        StatusText.DataContext = levels;
+        ShowStatus(string.Join(Environment.NewLine, levels.Select(level => $"{(level.Unlocked ? "✓" : "✕")}  {level.Label}")),
+            (Brush)FindResource("PocketText"), NoticeKind.Bond);
+    }
+
+    private void OnNameFocus(object sender, RoutedEventArgs e)
+    {
+        if (NameBox.IsReadOnly)
+        {
+            ShowStatus(Text("RenameLocked"), ErrorBrush, NoticeKind.Warning);
+        }
+    }
+
 
     private void OnTutorial(object sender, RoutedEventArgs e) => TutorialRequested?.Invoke(this, EventArgs.Empty);
 
@@ -98,22 +95,26 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        _nameSaveTimer.Stop();
         StatusText.Text = string.Empty;
-        _nameSaveTimer.Start();
     }
 
-    private void OnNameLostFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
+    internal void SetPortrait(ImageSource? image) => Portrait.Source = image;
+
+
+    private void OnTab(object sender, RoutedEventArgs e)
     {
-        if (_ready)
+        if (!_ready)
         {
-            SaveName();
+            return;
         }
+        PetPanel.Visibility = PetTab.IsChecked == true ? Visibility.Visible : Visibility.Hidden;
+        AppPanel.Visibility = AppTab.IsChecked == true ? Visibility.Visible : Visibility.Hidden;
     }
+
+    private void OnSaveName(object sender, RoutedEventArgs e) => SaveName();
 
     private bool SaveName()
     {
-        _nameSaveTimer.Stop();
         if (NameBox.IsReadOnly)
         {
             return true;
@@ -136,112 +137,118 @@ public partial class SettingsWindow : Window
             return false;
         }
         _savedName = name;
-        ShowStatus(Text("NameSaved"), OkBrush);
+        PetTitle.Text = NameBox.Text = name;
+        ShowStatus(Text("NameSaved"), OkBrush, NoticeKind.Success);
         return true;
     }
 
+    internal void ShowReplacementError() => ShowStatus(Text("ReplacementError"), ErrorBrush);
+
     private void OnNewPet(object sender, RoutedEventArgs e)
     {
-        if (PetNameRules.TryNormalize(NameBox.Text, out _, out _) && !SaveName())
-        {
-            return;
-        }
-
-        var confirmation = new ConfirmNewPetWindow { Owner = this };
+        var confirmation = new ConfirmNewPetWindow { Owner = this, PetName = { Text = _savedName } };
         if (confirmation.ShowDialog() == true)
         {
             NewPetRequested?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    private void OnClose(object sender, RoutedEventArgs e) => Close();
+    private string? DraftLanguage => LanguageSelector.SelectedIndex switch { 1 => "ru", 2 => "en", _ => null };
 
-    private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!_ready || LanguageSelector.SelectedItem is not ComboBoxItem item)
-        {
-            return;
-        }
-
-        string? old = _localization.Preferences.Language;
-        try
-        {
-            _localization.SetLanguage(item.Tag as string == "system" ? null : item.Tag as string);
-            ProgramStatusText.Text = string.Empty;
-            UpdateAppearance();
-            UpdateBond(_bond);
-        }
-        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            _log.Error("Could not save preferences.", ex);
-            _ready = false;
-            LanguageSelector.SelectedIndex = old switch
-            {
-                "ru" => 1,
-                "en" => 2,
-                _ => 0
-            };
-            _ready = true;
-            ProgramStatusText.Text = Text("PreferencesError");
-        }
-    }
-
-    private void OnAutostartChanged(object sender, RoutedEventArgs e)
+    private void OnDraftChanged(object sender, RoutedEventArgs e)
     {
         if (!_ready)
         {
             return;
         }
+        ProgramStatusText.Text = string.Empty;
+        SaveAppButton.IsEnabled = DraftLanguage != _localization.Preferences.Language ||
+            AutostartCheck.IsChecked != _localization.Preferences.Autostart;
+    }
 
-        bool old = _localization.Preferences.Autostart;
+    private void OnSaveApp(object sender, RoutedEventArgs e)
+    {
+        ProgramStatusText.Text = string.Empty;
         try
         {
-            ProgramStatusText.Text = string.Empty;
-            _localization.SetAutostart(AutostartCheck.IsChecked == true);
+            _localization.SaveSettings(DraftLanguage, AutostartCheck.IsChecked == true);
+            SaveAppButton.IsEnabled = false;
+            UpdateAppearance();
+            UpdateBond(_bond);
+            StatusText.Text = string.Empty;
+            if (ProgramStatusText.Text.Length == 0)
+            {
+                ProgramStatusText.Tag = NoticeKind.Success;
+                ProgramStatusText.Foreground = OkBrush;
+                ProgramStatusText.Text = Text("PocketSaved");
+            }
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or NotSupportedException)
         {
             _log.Error("Could not save preferences.", ex);
-            _ready = false;
-            AutostartCheck.IsChecked = old;
-            _ready = true;
+            ProgramStatusText.Tag = NoticeKind.Error;
+            ProgramStatusText.Foreground = ErrorBrush;
             ProgramStatusText.Text = Text("PreferencesError");
         }
     }
 
     private string Text(string key) => (string)FindResource(key);
 
-    private void OnLicenses(object sender, RoutedEventArgs e)
+    private void OnLicenses(object sender, RoutedEventArgs e) => CreateLicensesWindow().ShowDialog();
+
+    internal Window CreateLicensesWindow()
     {
         var window = new Window
         {
             Title = Text("Licenses"),
-            Owner = this,
-            Width = 700,
+            Tag = "Licenses",
+            Style = (Style)FindResource("PocketWindow"),
+            Owner = IsLoaded ? this : null,
+            Width = 580,
             Height = 500,
             ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
             Content = new TextBox
             {
                 Text = Sprites.EmbeddedContent.Licenses,
+                FontFamily = new FontFamily("Segoe UI"),
+                Padding = new Thickness(12),
+                Background = (Brush)FindResource("PocketDisplay"),
+                BorderThickness = new Thickness(5),
+                BorderBrush = (Brush)FindResource("PocketBorder"),
                 IsReadOnly = true,
                 TextWrapping = TextWrapping.Wrap,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
                 Margin = new Thickness(16)
             }
         };
         AdaptiveWindowLayout.Attach(window);
-        window.ShowDialog();
+        window.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key == System.Windows.Input.Key.Escape)
+            {
+                window.Close();
+            }
+        };
+        return window;
     }
 
-    internal void ShowAutostartError() => ProgramStatusText.Text = Text("AutostartError");
+    internal void ShowAutostartError()
+    {
+        ProgramStatusText.Tag = NoticeKind.Error;
+        ProgramStatusText.Foreground = ErrorBrush;
+        AppTab.IsChecked = true;
+        ProgramStatusText.Text = Text("AutostartError");
+    }
     internal void ShowSaveError() => ShowStatus(Text("PetSaveError"), ErrorBrush);
 
-    private void UpdateAppearance() => AppearanceText.Text = string.Format(Text("AppearanceFormat"), Localization.SpeciesName(_species), Localization.BreedName(_breed));
+    private void UpdateAppearance() => AppearanceText.Text = Localization.SpeciesName(_species) + Environment.NewLine + Localization.BreedName(_breed);
 
-    private void ShowStatus(string text, Brush brush)
+    private void ShowStatus(string text, Brush brush, NoticeKind kind = NoticeKind.Error)
     {
-        StatusText.Text = text;
+        StatusText.Tag = kind;
         StatusText.Foreground = brush;
+        StatusText.Text = string.Empty;
+        StatusText.Text = text;
     }
 }

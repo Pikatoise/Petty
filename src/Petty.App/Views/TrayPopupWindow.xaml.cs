@@ -28,11 +28,19 @@ public partial class TrayPopupWindow : Window
     public event EventHandler? DebugRequested;
 #endif
 
+    internal void SetNeeds(Core.Domain.Needs needs)
+    {
+        Happiness.Text = $"{needs.Happiness:0}/100";
+        Satiety.Text = $"{needs.Satiety:0}/100";
+    }
+
     public void ShowAtCursor()
     {
         System.Drawing.Point point = Forms.Cursor.Position;
         AdaptiveWindowLayout.ShowPopup(this, point);
         Activate();
+        FocusManager.SetFocusedElement(this, null);
+        Keyboard.ClearFocus();
     }
 
     private void OnDeactivated(object? sender, EventArgs e) => Close();

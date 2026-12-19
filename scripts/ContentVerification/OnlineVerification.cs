@@ -27,13 +27,17 @@ internal static partial class Program
 
     private sealed class OnlineVerificationHandler(Friend friend, DeliveryLetter letter) : HttpMessageHandler
     {
+        public bool ReplaceFriend
+        {
+            get; set;
+        }
         public int UnreadCount { get; set; } = 2;
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             string path = request.RequestUri!.AbsolutePath;
             object response = path switch
             {
-                "/api/v1/friends" => new[] { friend },
+                "/api/v1/friends" => new[] { ReplaceFriend ? friend with { UserId = Guid.NewGuid() } : friend },
                 "/api/v1/friends/requests" => new FriendRequests([new FriendRequest(Guid.NewGuid(), friend, DateTimeOffset.UtcNow)], []),
                 _ when path.StartsWith("/api/v1/letters/conversations/", StringComparison.Ordinal) => new LetterHistoryPage([
                     new LetterHistoryItem(letter.Id, friend.UserId, Guid.NewGuid(), letter.Body, letter.SentAtUtc, letter.SentAtUtc, friend)], null),
@@ -64,15 +68,15 @@ internal static partial class Program
         var account = new AccountWindow(coordinator);
         Render(account, Path.Combine(output, $"online-{language}-account.png"));
         CheckAuthenticationControls(account, "SignInButton");
-        Require(account.ResizeMode == ResizeMode.NoResize && account.Width == 380 && account.Height == 480 &&
-            ((FrameworkElement)account.FindName("AuthPage")).ActualWidth <= 380,
+        Require(account.ResizeMode == ResizeMode.NoResize && account.Width == 315 && account.Height == 354 &&
+            ((FrameworkElement)account.FindName("AuthPage")).ActualWidth <= 420,
             "Authentication window is resizable or too wide.");
         Require(((FrameworkElement)account.FindName("ConfirmationPanel")).Visibility == Visibility.Collapsed,
             "Sign-in page shows password confirmation.");
         account.Close();
         account = new AccountWindow(coordinator);
         ((RadioButton)account.FindName("RegistrationTab")).IsChecked = true;
-        Require(account.Width == 380 && account.Height == 480, "Registration did not retain compact window dimensions.");
+        Require(account.Width == 315 && account.Height == 354, "Registration did not retain compact window dimensions.");
         Require(((FrameworkElement)account.FindName("ConfirmationPanel")).Visibility == Visibility.Visible &&
             ((Button)account.FindName("RegisterButton")).IsDefault &&
             ((Button)account.FindName("SignInButton")).Visibility == Visibility.Collapsed,
@@ -94,8 +98,17 @@ internal static partial class Program
             "Registration navigation is clipped outside the window.");
         ((PasswordBox)account.FindName("PasswordBox")).Password = "test-password";
         ((PasswordBox)account.FindName("ConfirmBox")).Password = "test-password";
+        Size passwordSize = account.PasswordBox.RenderSize;
+        double confirmationTop = account.ConfirmBox.TranslatePoint(new Point(), account.CredentialsPanel).Y;
+        account.Reveal.IsChecked = true;
+        account.CredentialsPanel.UpdateLayout();
+        Require(passwordSize == account.VisiblePassword.RenderSize &&
+            confirmationTop == account.ConfirmBox.TranslatePoint(new Point(), account.CredentialsPanel).Y,
+            "Revealing a password changed the registration layout.");
+        Require(account.VisiblePassword.Text == "test-password", "Password reveal did not show the entered value.");
         ((RadioButton)account.FindName("SignInTab")).IsChecked = true;
-        Require(account.Height == 480, "Switching authentication pages changed the window height.");
+        Require(account.VisiblePassword.Text.Length == 0 && account.Reveal.IsChecked == false, "Changing pages exposed a password.");
+        Require(account.Height == 354, "Switching authentication pages changed the window height.");
         Require(((PasswordBox)account.FindName("PasswordBox")).Password.Length == 0 &&
             ((PasswordBox)account.FindName("ConfirmBox")).Password.Length == 0 &&
             ((Button)account.FindName("SignInButton")).IsDefault,
@@ -167,6 +180,17 @@ internal static partial class Program
             refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             PumpUntil(() => ((UIElement)compose.Content).IsEnabled);
             Require(((Button)compose.FindName("SendButton")).IsEnabled, "Compose cannot recover after the recipient reads a letter.");
+            compose.BodyBox.Text = new string('x', 499) + "🐈";
+            Require(compose.Counter.Text == "500/500" && compose.SendButton.IsEnabled, "The counter must count Unicode scalars.");
+            compose.BodyBox.Text += "a";
+            Require(compose.Counter.Text == "501/500" && !compose.SendButton.IsEnabled, "Over-limit letters must be blocked.");
+            compose.BodyBox.Text = "Keep the recipient";
+            handler.ReplaceFriend = true;
+            refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            PumpUntil(() => ((UIElement)compose.Content).IsEnabled);
+            Require(compose.FriendSelector.SelectedIndex < 0 && !compose.SendButton.IsEnabled &&
+                compose.BodyBox.Text == "Keep the recipient", "Refreshing a draft must never substitute another recipient.");
+            handler.ReplaceFriend = false;
             incoming.Close();
             Require(!visit.Complete, "Closing incoming mail silently acknowledged it.");
             var reopened = new IncomingLettersWindow(coordinator, visit);
@@ -175,6 +199,9 @@ internal static partial class Program
             bool incomingClosed = false;
             reopened.Closed += (_, _) => incomingClosed = true;
             var cards = (StackPanel)reopened.FindName("LettersPanel");
+            Require(((Expander)((Border)cards.Children[0]).Child).Header is DockPanel header &&
+                header.Children.OfType<TextBlock>().Any(t => t.Text == (string)Application.Current.FindResource("OnlineUnread")),
+                "Unread status should be visible on the collapsed letter.");
             Require(((StackPanel)((Expander)((Border)cards.Children[0]).Child).Content).Children.OfType<Button>().Count() == 0,
                 "Expanded mail still contains a redundant read button.");
             ((Expander)((Border)cards.Children[0]).Child).IsExpanded = true;
@@ -212,17 +239,17 @@ internal static partial class Program
         {
             status.Text = message;
             // Reserve space for native window chrome instead of testing against the outer window size.
-            var client = new Size(window.Width - 16, window.Height - 40);
+            var client = new Size(window.Width - 16, 450);
             content.Measure(client);
             content.Arrange(new Rect(new Point(), client));
             content.UpdateLayout();
             double navigationTop = navigation.TranslatePoint(new Point(), content).Y;
             double navigationBottom = navigation.TranslatePoint(new Point(0, navigation.ActualHeight), content).Y;
             double actionBottom = action.TranslatePoint(new Point(0, action.ActualHeight), content).Y;
-            Require(Math.Abs(navigationBottom - content.ActualHeight) < 1,
-                "Authentication navigation is not pinned to the client area's bottom edge.");
-            Require(action.ActualHeight > 0 && actionBottom <= navigationTop &&
-                action.TranslatePoint(new Point(), content).Y >= 0,
+            Require(navigationTop >= 0 && navigationTop <= 18 && navigationBottom > navigationTop,
+                "Authentication navigation is not pinned to the client area's top edge.");
+            Require(action.ActualHeight > 0 && actionBottom <= content.ActualHeight + 1 &&
+                action.TranslatePoint(new Point(), content).Y >= navigationBottom,
                 "Authentication submit action is clipped, including when feedback is visible.");
         }
         status.Text = string.Empty;

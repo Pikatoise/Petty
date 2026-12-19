@@ -18,7 +18,7 @@ internal static partial class Program
             foreach (bool signedIn in new[] { false, true })
             {
                 menu.SetLetterEnabled(signedIn);
-                double scale = InteractionMenuPlacement.ScaleForDisplay(SpriteDisplayScale.ForDisplay(new ScreenRect(0, 0, width, height)), dpi);
+                double scale = AdaptiveWindowLayout.UiScale * InteractionMenuPlacement.ScaleForDisplay(SpriteDisplayScale.ForDisplay(new ScreenRect(0, 0, width, height)), dpi);
                 menu.Width = menu.ContentWidth * scale;
                 menu.Height = InteractionMenuWindow.MenuHeight * scale;
                 Render(menu, Path.Combine(output, $"interaction-{width}x{height}-{language}-{signedIn}.png"));

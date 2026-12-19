@@ -113,6 +113,31 @@ public sealed class PetStateStoreTests : IDisposable
     }
 
     [Fact]
+    public void ReplacementRemovesEveryStateCopy()
+    {
+        var store = new PetStateStore(_path);
+        store.Save(Sample("Old"));
+        store.Save(Sample("Current"));
+        File.WriteAllText(_path + PetStateStore.TempSuffix, "interrupted");
+        store.DeleteForReplacement();
+        Assert.Equal(LoadStatus.Missing, store.Load().Status);
+        Assert.False(File.Exists(_path + PetStateStore.TempSuffix));
+        store.Save(Sample("New"));
+        Assert.False(File.Exists(store.BackupPath));
+    }
+
+    [Fact]
+    public void ReplacementRejectsNewerBackup()
+    {
+        var store = new PetStateStore(_path);
+        store.Save(Sample("Current"));
+        File.WriteAllText(store.BackupPath, "{\"schemaVersion\":999}");
+        Assert.Throws<InvalidOperationException>(store.DeleteForReplacement);
+        Assert.True(File.Exists(store.BackupPath));
+        Assert.Equal("Current", store.Load().Snapshot!.PetName);
+    }
+
+    [Fact]
     public void SecondSaveCreatesBackupAndCorruptPrimaryIsRecovered()
     {
         var store = new PetStateStore(_path);

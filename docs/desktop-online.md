@@ -23,9 +23,12 @@ must surface that failure rather than claim a confirmed remote logout.
 Online startup is opt-in through
 `PETTY_SERVER_URL`, an HTTPS origin without credentials, path or query. HTTP is
 accepted only for loopback development. Without this variable Petty starts locally
-without creating an online client. There is no built-in public service address.
-Open **Account and friends** from Settings or the tray menu. Registration is
-optional, without email or password recovery. One account window contains authentication,
+without creating an online client. The account form explains that setup is missing
+and disables credential entry until a server is configured. There is no built-in public service address.
+Open **Account and friends** from the tray menu or through letter actions. Registration is
+optional, without email or password recovery. Authentication uses a fixed 420 by 472 design viewport for both tabs.
+A spinner covers pending account requests. Result messages appear in speaker bubbles.
+One account window contains authentication,
 the social dashboard and read-only conversations. Four independent sections show friends,
 incoming requests, outgoing requests and own blocks. Older conversation pages load when
 scrolling upward. Back restores dashboard expansion and scroll state. Removing
@@ -37,7 +40,8 @@ local pet running. Session changes clear account pages and close contextual onli
 ## Letter composition
 
 Composition shows the recipient's server quota and rechecks it before the first
-send. After an uncertain send, the text, recipient and request ID remain fixed;
+send. If the selected recipient disappears during refresh, retain the draft and require
+an explicit recipient selection. After an uncertain send, the text, recipient and request ID remain fixed;
 Retry replays that same letter, including when a lost success response filled the
 quota. A success message requires the server acknowledgement. Closing a draft
 discards its in-memory retry key; sent letters remain in server history.

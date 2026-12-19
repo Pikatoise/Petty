@@ -1,4 +1,4 @@
-<ResourceDictionary
+﻿<ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
@@ -80,7 +80,8 @@
     <sys:String x:Key="PetSaveError">Could not save the pet. Check access to the data folder and try again. Details are in petty.log.</sys:String>
     <sys:String x:Key="NameInvalid">Enter a name of 1–24 characters without control characters.</sys:String>
     <sys:String x:Key="AppearanceFormat">Species: {0} · Breed: {1}</sys:String>
-    <sys:String x:Key="ConfirmNew">Create a new pet? This replaces the current pet and its saved state.</sys:String>
+    <sys:String x:Key="ConfirmNew">Your current pet and its backup will be deleted immediately. This cannot be undone.</sys:String>
+    <sys:String x:Key="ReplacementError">Could not delete the saved pet. Check data folder permissions and try again.</sys:String>
     <sys:String x:Key="ConfirmReplace">Replace pet</sys:String>
     <sys:String x:Key="PreferencesError">Could not save preferences. Check the log and try again.</sys:String>
     <sys:String x:Key="Welcome">Choose Petty for you</sys:String>
@@ -234,4 +235,33 @@
     <sys:String x:Key="BondClose">Bond {0}/{1}. You can rename your pet.</sys:String>
     <sys:String x:Key="RenameLocked">You can rename your pet at 9 bond points.</sys:String>
     <sys:String x:Key="InitiativeCheckIn">Anyone here?</sys:String>
+    <sys:String x:Key="PocketPet">Pet</sys:String>
+    <sys:String x:Key="PocketApp">App</sys:String>
+    <sys:String x:Key="PocketSaved">Settings saved.</sys:String>
+    <sys:String x:Key="PocketYes">Yes</sys:String>
+    <sys:String x:Key="PocketNo">No</sys:String>
+    <sys:String x:Key="PocketBreed">Breed</sys:String>
+    <sys:String x:Key="PocketCoat">Coat</sys:String>
+    <sys:String x:Key="PocketPrevious">Previous value</sys:String>
+    <sys:String x:Key="PocketNext">Next value</sys:String>
+    <sys:String x:Key="PocketNetwork">Network</sys:String>
+    <sys:String x:Key="PocketFirstPet">Pocket pet</sys:String>
+    <sys:String x:Key="PocketInvite">Your pet can invite you to play.</sys:String>
+    <sys:String x:Key="PocketGreet">Your pet can greet you once per session.</sys:String>
+    <sys:String x:Key="PocketRename">You can rename your pet.</sys:String>
+    <sys:String x:Key="PocketOlder">Older letters</sys:String>
+    <sys:String x:Key="PocketYou">You</sys:String>
+    <sys:String x:Key="PocketHistory">History</sys:String>
+    <sys:String x:Key="PocketCount">Letters: {0}</sys:String>
+    <sys:String x:Key="PocketShow">Show password</sys:String>
+    <sys:String x:Key="PocketHide">Hide password</sys:String>
+    <sys:String x:Key="PocketState">State</sys:String>
+    <sys:String x:Key="PocketClip">Animation</sys:String>
+    <sys:String x:Key="PocketFPS">FPS</sys:String>
+    <sys:String x:Key="PocketFood">Food</sys:String>
+    <sys:String x:Key="PocketArea">Walk area</sys:String>
+    <sys:String x:Key="PocketFloor">Floor</sys:String>
+    <sys:String x:Key="PocketTrayExit">Exit</sys:String>
+    <sys:String x:Key="PocketMissing">Recipient unavailable. Select another friend.</sys:String>
+    <sys:String x:Key="PocketAdopt">Create pet</sys:String>
 </ResourceDictionary>

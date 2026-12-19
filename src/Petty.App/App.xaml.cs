@@ -92,11 +92,9 @@ public partial class App : Application
             string initialMessage = System.Globalization.CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "ru"
                 ? "Не удалось запустить Petty. Проверьте параметры запуска и доступ к папке данных."
                 : "Petty could not start. Check its launch arguments and access to the data folder.";
-            MessageBox.Show(
+            PocketDialog.ShowMessage(
                 initialMessage + Environment.NewLine + Environment.NewLine + ex.Message,
-                "Petty",
-                MessageBoxButton.OK,
-                MessageBoxImage.None);
+                "Petty");
             Shutdown(2);
             return;
         }
@@ -119,12 +117,10 @@ public partial class App : Application
         catch (Exception ex)
         {
             _log.Error("Startup failed.", ex);
-            MessageBox.Show(
+            PocketDialog.ShowMessage(
                 (ex is StartupMessageException ? ex.Message : Localization.Text("StartError")) + Environment.NewLine + Environment.NewLine +
                 Localization.Text("LogPath") + Environment.NewLine + _log.FilePath,
-                "Petty",
-                MessageBoxButton.OK,
-                MessageBoxImage.None);
+                "Petty");
             Shutdown(1);
         }
     }
@@ -235,21 +231,21 @@ public partial class App : Application
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException or NotSupportedException)
             {
                 _log.Error("The saved appearance is missing or invalid.", ex);
-                MessageBoxResult choice = MessageBox.Show(string.Format(Localization.Text("SavedAppearanceRecovery"), load.Snapshot.AssetId),
-                    "Petty", MessageBoxButton.YesNo, MessageBoxImage.None, MessageBoxResult.No);
+                MessageBoxResult choice = PocketDialog.ShowMessage(string.Format(Localization.Text("SavedAppearanceRecovery"), load.Snapshot.AssetId),
+                    "Petty", confirm: true);
                 if (choice != MessageBoxResult.Yes)
                 {
                     Shutdown();
                     return;
                 }
                 var wizard = new CreationWizardWindow(_variants, firstRun: false, PetNameRules.DefaultName, null);
-                if (wizard.ShowDialog() != true)
+                if (RunCreator(wizard, tuning) is not { } created)
                 {
                     Shutdown();
                     return;
                 }
                 _sheet = wizard.SelectedSheet!;
-                runtime = CreatePet(wizard.ConfirmedName, tuning, wizard.SelectedVariant!);
+                runtime = created;
             }
         }
         else if (_options.CreateName is { } createName)
@@ -291,7 +287,7 @@ public partial class App : Application
                 : null;
 
             var wizard = new CreationWizardWindow(_variants, firstRun: true, PetNameRules.DefaultName, warning);
-            if (wizard.ShowDialog() != true)
+            if (RunCreator(wizard, tuning) is not { } created)
             {
                 _log.Info("Pet creation was cancelled; exiting.");
                 Shutdown();
@@ -299,7 +295,7 @@ public partial class App : Application
             }
 
             _sheet = wizard.SelectedSheet!;
-            runtime = CreatePet(wizard.ConfirmedName, tuning, wizard.SelectedVariant!);
+            runtime = created;
         }
 
         _log.Info($"Loaded '{_sheet.Metadata.Character}': {_sheet.Clips.Count} clips, " +
@@ -317,7 +313,7 @@ public partial class App : Application
         // audit waits until the dispatcher is idle instead of reporting a false alarm.
         Dispatcher.BeginInvoke(
             DispatcherPriority.ApplicationIdle,
-            () => DesktopWindowService.VerifyPetWindowStyles(_window!.Handle, _log!));
+            () => { if (_window is not null) { DesktopWindowService.VerifyPetWindowStyles(_window.Handle, _log!); } });
 
         WriteReport(_paths.StartupReportFile, "startup");
 
@@ -486,7 +482,7 @@ public partial class App : Application
     private void CreateTray()
     {
         string iconPath = Path.Combine(_assetDirectory!, TrayService.TrayIconFileName);
-        _tray = new TrayService(iconPath, _log!);
+        _tray = new TrayService(iconPath, _log!, () => _runtime?.Needs ?? default);
         _tray.SettingsRequested += (_, _) => ShowSettings();
         _tray.AccountRequested += (_, _) => ShowOnlineAccount();
         _tray.ExitRequested += (_, _) => RequestExitFromTray();
@@ -537,16 +533,15 @@ public partial class App : Application
         }
 
         _settings = new SettingsWindow(_runtime.Snapshot.PetName, _variants.FirstOrDefault(v => v.AssetId == _runtime.Snapshot.AssetId)?.SpeciesId ?? "cat", _runtime.Snapshot.BreedId, _localization!, _log!);
+        _settings.SetPortrait(_sheet?.GetClip(Petty.Core.Animation.PetAnimationMap.Idle)[0].Image);
         _settings.UpdateBond(_runtime.Snapshot.Bond);
         _settings.RenameRequested += OnRenameRequested;
         _settings.NewPetRequested += OnNewPetRequested;
-        _settings.AccountRequested += (_, _) => ShowOnlineAccount();
         _settings.TutorialRequested += (_, _) =>
         {
             var tutorial = new TutorialWindow(_variants, _assetDirectory!, firstRun: false)
             {
-                Owner = _settings,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner
+                Owner = _settings
             };
             tutorial.ShowDialog();
         };
@@ -563,7 +558,8 @@ public partial class App : Application
         }
         else
         {
-            MessageBox.Show(Localization.Text("OnlineNotConfigured"), Localization.Text("OnlineAccount"));
+            var account = new AccountWindow { Owner = _settings };
+            account.ShowDialog();
         }
     }
 
@@ -586,47 +582,68 @@ public partial class App : Application
         return true;
     }
 
+    private PetRuntime? RunCreator(CreationWizardWindow wizard, PetTuning tuning)
+    {
+        PetRuntime? created = null;
+        wizard.SaveRequested = (name, variant) =>
+        {
+            try
+            {
+                created = CreatePet(name, tuning, variant);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException)
+            {
+                _log?.Error("Could not save the new pet.", ex);
+                return false;
+            }
+        };
+        return wizard.ShowDialog() == true ? created : null;
+    }
+
     private void OnNewPetRequested(object? sender, EventArgs e)
     {
-        _settings?.Close();
-
         if (_sheet is null || _tuning is not { } tuning)
         {
             return;
         }
 
-        _variants = SpriteAssetLocator.Discover(Path.Combine(_paths!.DataDirectory, "sprites"), message => _log!.Warn(message));
-        var wizard = new CreationWizardWindow(_variants, firstRun: false, PetNameRules.DefaultName, warning: null, _sheet);
-        if (wizard.ShowDialog() != true)
-        {
-            return;
-        }
-
-        PetRuntime runtime;
+        _autoSaveTimer?.Stop();
         try
         {
-            runtime = CreatePet(wizard.ConfirmedName, tuning, wizard.SelectedVariant!);
+            if (!_localization!.Preferences.TutorialCompleted)
+            {
+                _localization.CompleteTutorial();
+            }
+            _store!.DeleteForReplacement();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException or System.Security.SecurityException)
         {
-            _log?.Error("Could not save the replacement pet; keeping the current session.", ex);
-            ShowSettings();
-            _settings?.ShowSaveError();
+            _log?.Error("Could not clear the previous pet.", ex);
+            _autoSaveTimer?.Start();
+            _settings?.ShowReplacementError();
             return;
         }
 
-#if DEBUG
-        _debugWindow?.Close();
-        _debugWindow = null;
-#endif
-        if (!ReferenceEquals(_sheet, wizard.SelectedSheet))
+        _stateWasPersisted = false;
+        CloseSecondaryWindows();
+        _onlineWindows?.Dispose();
+        _onlineWindows = null;
+        _postman?.Dispose();
+        _postman = null;
+        ClosePetWindows();
+        _runtime = null;
+        _sheet = null;
+
+        var wizard = new CreationWizardWindow(_variants, firstRun: true, PetNameRules.DefaultName, warning: null);
+        if (RunCreator(wizard, tuning) is not { } runtime)
         {
-            StopSession();
-            _window?.Close();
-            _window = null;
-            _sheet = wizard.SelectedSheet;
+            FinishAndShutdown();
+            return;
         }
+        _sheet = wizard.SelectedSheet!;
         StartSession(runtime, tuning);
+        _autoSaveTimer?.Start();
         _log?.Info($"Recreated the pet as '{runtime.Snapshot.PetName}'.");
     }
 
@@ -699,6 +716,12 @@ public partial class App : Application
             WriteReport(_paths.FinalReportFile, "final");
         }
 
+        ClosePetWindows();
+        Shutdown();
+    }
+
+    private void ClosePetWindows()
+    {
         StopSession();
 
         _window?.Close();
@@ -714,8 +737,6 @@ public partial class App : Application
 
         _tray?.Dispose();
         _tray = null;
-
-        Shutdown();
     }
 
     private void StopAppTimers()
@@ -895,12 +916,10 @@ public partial class App : Application
         _log?.Error("Unhandled UI exception.", e.Exception);
         e.Handled = true;
 
-        MessageBox.Show(
+        PocketDialog.ShowMessage(
             Localization.Text("FatalError") + Environment.NewLine + Environment.NewLine +
             Localization.Text("LogPath") + Environment.NewLine + _log?.FilePath,
-            "Petty",
-            MessageBoxButton.OK,
-            MessageBoxImage.None);
+            "Petty");
 
         FinishAndShutdown();
     }

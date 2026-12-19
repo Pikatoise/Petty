@@ -3,42 +3,48 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="{DynamicResource ConfirmReplace}"
-    Width="380"
+    Width="420"
     SizeToContent="Height"
     ResizeMode="NoResize"
-    WindowStartupLocation="CenterOwner"
+    WindowStartupLocation="CenterScreen"
     ShowInTaskbar="False"
-    Background="{StaticResource CozyBackground}"
-    Foreground="{StaticResource CozyText}"
-    FontFamily="Segoe UI">
+    Style="{StaticResource PocketWindow}"
+    Tag="Dialog"
+    Foreground="{StaticResource PocketText}"
+    FontFamily="{StaticResource PocketFont}">
     <Window.Resources>
-        <ResourceDictionary Source="../Resources/CozyControls.xaml" />
+        <ResourceDictionary Source="../Resources/PocketControls.xaml" />
     </Window.Resources>
     <ScrollViewer
-        VerticalScrollBarVisibility="Auto"
+        VerticalScrollBarVisibility="Hidden"
         HorizontalScrollBarVisibility="Disabled"
-        Background="{StaticResource CozyBackground}">
-        <StackPanel Margin="24">
-            <TextBlock
-                Text="{DynamicResource ConfirmNew}"
-                TextWrapping="Wrap"
-                Margin="0,0,0,18" />
+        Background="{StaticResource PocketBackground}">
+        <StackPanel Margin="18,10,18,0">
+            <Border Style="{StaticResource PocketScreen}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock
+                        x:Name="PetName"
+                        TextWrapping="Wrap"
+                        FontSize="24"
+                        Margin="0,0,0,6" />
+                    <TextBlock
+                        FontFamily="Segoe UI"
+                        Text="{DynamicResource ConfirmNew}"
+                        TextWrapping="Wrap"
+                        Margin="0,0,0,0" />
+                </StackPanel>
+            </Border>
             <WrapPanel HorizontalAlignment="Right">
                 <Button
+                    x:Name="CancelButton"
                     Content="{DynamicResource Cancel}"
-                    Style="{StaticResource CozyButton}"
+                    Style="{StaticResource PocketButton}"
                     IsCancel="True"
                     Margin="0,0,8,0" />
                 <Button
                     Content="{DynamicResource ConfirmReplace}"
-                    Style="{StaticResource CozyPrimaryButton}"
-                    Click="OnConfirm">
-                    <Button.Resources>
-                        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#BF6242" />
-                        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#873B26" />
-                        <SolidColorBrush x:Key="ButtonForegroundPressed" Color="White" />
-                    </Button.Resources>
-                </Button>
+                    Style="{StaticResource PocketDanger}"
+                    Click="OnConfirm" />
             </WrapPanel>
         </StackPanel>
     </ScrollViewer>

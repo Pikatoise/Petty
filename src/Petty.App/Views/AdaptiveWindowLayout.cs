@@ -11,11 +11,18 @@ namespace Petty.App.Views;
 /// <summary>Keeps ordinary WPF windows readable in DIPs and inside the current work area.</summary>
 internal static class AdaptiveWindowLayout
 {
+    public const double UiScale = 0.75;
+    public const double TutorialScale = UiScale * 0.9;
     private const int Edge = 8;
 
-    public static void Attach(Window window, Func<double>? preferredWidth = null)
+    public static void Attach(Window window, double contentScale = UiScale)
     {
-        double initialWidth = window.Width;
+        double initialWidth = window.Width * contentScale;
+        if (double.IsFinite(window.Height))
+        {
+            window.Height *= contentScale;
+        }
+
         bool updating = false;
         bool closed = false;
         void Refresh(bool center = false)
@@ -32,18 +39,18 @@ internal static class AdaptiveWindowLayout
                 if (handle == IntPtr.Zero)
                 {
                     Fit(window, new Size(SystemParameters.WorkArea.Width - Edge * 2,
-                        SystemParameters.WorkArea.Height - Edge * 2), preferredWidth?.Invoke() ?? initialWidth);
+                        SystemParameters.WorkArea.Height - Edge * 2), initialWidth);
                     return;
                 }
 
                 Forms.Screen screen = center ? Forms.Screen.PrimaryScreen! : Forms.Screen.FromHandle(handle);
                 Rectangle work = screen.WorkingArea;
                 double scale = Math.Max(96, NativeMethods.GetDpiForWindow(handle)) / 96.0;
-                Fit(window, new Size((work.Width - Edge * 2) / scale, (work.Height - Edge * 2) / scale), preferredWidth?.Invoke() ?? initialWidth);
+                Fit(window, new Size((work.Width - Edge * 2) / scale, (work.Height - Edge * 2) / scale), initialWidth);
                 window.UpdateLayout();
                 if (window.IsVisible)
                 {
-                    Place(window, work, center);
+                    Place(window, work, center ? screen.Bounds : null);
                 }
             }
             finally
@@ -56,7 +63,27 @@ internal static class AdaptiveWindowLayout
         void DisplayChanged(object? sender, EventArgs e) => window.Dispatcher.BeginInvoke(() => Refresh());
         void PreferenceChanged(object sender, UserPreferenceChangedEventArgs e) => DisplayChanged(sender, e);
         window.SourceInitialized += Changed;
-        window.Loaded += (_, _) => Refresh(window.WindowStartupLocation == WindowStartupLocation.CenterScreen);
+        window.Loaded += (_, _) =>
+        {
+            // Measure the initial content once. Subsequent changes scroll within this viewport.
+            if (window.SizeToContent == SizeToContent.Height)
+            {
+                double height = window.ActualHeight;
+                window.Height = height;
+                window.SizeToContent = SizeToContent.Manual;
+            }
+            Refresh(window.WindowStartupLocation == WindowStartupLocation.CenterScreen);
+        };
+        // SizeToContent can resize the HWND after Loaded. Center once at its final size.
+        void CenterAfterLayout(object? sender, EventArgs e)
+        {
+            window.ContentRendered -= CenterAfterLayout;
+            if (window.WindowStartupLocation == WindowStartupLocation.CenterScreen && window.WindowState == WindowState.Normal)
+            {
+                Refresh(center: true);
+            }
+        }
+        window.ContentRendered += CenterAfterLayout;
         window.LocationChanged += Changed;
         window.SizeChanged += (_, _) => Refresh();
         window.DpiChanged += (_, _) => window.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Refresh());
@@ -93,10 +120,10 @@ internal static class AdaptiveWindowLayout
         Fit(window, new Size((work.Width - Edge * 2) / scale, (work.Height - Edge * 2) / scale), double.NaN);
         window.Show();
         window.UpdateLayout();
-        Place(window, work, false, point);
+        Place(window, work, null, point);
     }
 
-    private static void Place(Window window, Rectangle work, bool center, System.Drawing.Point? anchor = null)
+    private static void Place(Window window, Rectangle work, Rectangle? screen, System.Drawing.Point? anchor = null)
     {
         nint handle = new WindowInteropHelper(window).Handle;
         if (!NativeMethods.GetWindowRect(handle, out NativeMethods.Rect rect))
@@ -106,8 +133,8 @@ internal static class AdaptiveWindowLayout
 
         int width = Math.Min(rect.Width, Math.Max(1, work.Width - Edge * 2));
         int height = Math.Min(rect.Height, Math.Max(1, work.Height - Edge * 2));
-        int left = center ? work.Left + (work.Width - width) / 2 : anchor?.X - width ?? rect.Left;
-        int top = center ? work.Top + (work.Height - height) / 2 : anchor?.Y - height ?? rect.Top;
+        int left = screen is { } bounds ? bounds.Left + (bounds.Width - width) / 2 : anchor?.X - width ?? rect.Left;
+        int top = screen is { } display ? display.Top + (display.Height - height) / 2 : anchor?.Y - height ?? rect.Top;
         left = Math.Clamp(left, work.Left + Edge, Math.Max(work.Left + Edge, work.Right - Edge - width));
         top = Math.Clamp(top, work.Top + Edge, Math.Max(work.Top + Edge, work.Bottom - Edge - height));
         NativeMethods.SetWindowPos(handle, IntPtr.Zero, left, top, width, height,
