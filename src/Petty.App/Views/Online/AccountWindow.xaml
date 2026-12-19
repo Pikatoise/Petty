@@ -4,130 +4,160 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:online="clr-namespace:Petty.App.Views.Online"
     Title="{DynamicResource OnlineAccount}"
-    Width="380"
-    Height="480"
+    Width="420"
+    Height="472"
     ResizeMode="NoResize">
-    <online:OnlineWindow.Resources>
-        <Style x:Key="AuthTab" TargetType="RadioButton">
-            <Setter Property="Padding" Value="12,14" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="{StaticResource CozySurface}" />
-            <Setter Property="Foreground" Value="{StaticResource CozyMuted}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter Property="Background" Value="{StaticResource CozyAccent}" />
-                                <Setter Property="Foreground" Value="White" />
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Opacity" Value="0.85" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter Property="FontWeight" Value="Bold" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </online:OnlineWindow.Resources>
-    <DockPanel>
-        <UniformGrid
-            x:Name="AuthNavigation"
-            DockPanel.Dock="Bottom"
-            Rows="1">
-            <RadioButton
-                x:Name="SignInTab"
-                Style="{StaticResource AuthTab}"
-                Content="{DynamicResource OnlineSignInPage}"
-                GroupName="AuthPage"
-                IsChecked="True"
-                Checked="OnAuthPageChanged" />
-            <RadioButton
-                x:Name="RegistrationTab"
-                Style="{StaticResource AuthTab}"
-                Content="{DynamicResource OnlineRegistrationPage}"
-                GroupName="AuthPage"
-                Checked="OnAuthPageChanged" />
-        </UniformGrid>
-        <TextBlock
-            x:Name="StatusText"
-            DockPanel.Dock="Bottom"
-            MaxHeight="40"
-            TextTrimming="CharacterEllipsis"
-            ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
-            AutomationProperties.LiveSetting="Polite">
-            <TextBlock.Style>
-                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                    <Setter Property="Margin" Value="24,6,24,10" />
-                    <Style.Triggers>
-                        <Trigger Property="Text" Value="">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                        </Trigger>
-                    </Style.Triggers>
-                </Style>
-            </TextBlock.Style>
-        </TextBlock>
-        <Grid>
-            <online:SocialDashboard x:Name="DashboardPage" Visibility="Collapsed" />
-            <online:ConversationView x:Name="ConversationPage" Visibility="Collapsed" />
-            <DockPanel
-                x:Name="AuthPage"
-                MaxWidth="380"
-                HorizontalAlignment="Stretch">
-                <DockPanel Margin="24,16">
-                    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                        <Button
-                            x:Name="SignInButton"
-                            Content="{DynamicResource OnlineSignIn}"
-                            Click="OnLogin"
-                            IsDefault="True" />
-                        <Button
-                            x:Name="RegisterButton"
-                            Visibility="Collapsed"
-                            Content="{DynamicResource OnlineRegister}"
-                            Click="OnRegister" />
-                    </StackPanel>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel>
-                            <TextBlock
-                                x:Name="PageTitle"
-                                Text="{DynamicResource OnlineSignInPage}"
-                                FontSize="22"
-                                FontWeight="SemiBold"
-                                Margin="0,0,0,16" />
-                            <StackPanel x:Name="CredentialsPanel">
-                                <Label Content="{DynamicResource OnlineLogin}" Target="{Binding ElementName=LoginBox}" />
-                                <TextBox
-                                    ToolTip="{DynamicResource OnlineLoginHint}"
-                                    x:Name="LoginBox"
-                                    MaxLength="32"
-                                    AutomationProperties.Name="{DynamicResource OnlineLogin}" />
-                                <Label Content="{DynamicResource OnlinePassword}" Target="{Binding ElementName=PasswordBox}" />
-                                <PasswordBox
-                                    ToolTip="{DynamicResource OnlinePasswordHint}"
-                                    x:Name="PasswordBox"
-                                    MaxLength="128"
-                                    AutomationProperties.Name="{DynamicResource OnlinePassword}" />
-                                <StackPanel x:Name="ConfirmationPanel" Visibility="Collapsed">
-                                    <Label Content="{DynamicResource OnlineConfirmPassword}" Target="{Binding ElementName=ConfirmBox}" />
-                                    <PasswordBox
-                                        x:Name="ConfirmBox"
-                                        MaxLength="128"
-                                        ToolTip="{DynamicResource OnlineConfirmPasswordHint}"
-                                        AutomationProperties.Name="{DynamicResource OnlineConfirmPassword}" />
-                                </StackPanel>
-
+    <Grid>
+        <DockPanel Margin="18,12,18,0">
+            <Border
+                DockPanel.Dock="Top"
+                x:Name="AuthStrip"
+                Style="{StaticResource PocketTabStrip}"
+                Visibility="{Binding Visibility, ElementName=AuthNavigation}">
+                <UniformGrid x:Name="AuthNavigation" Rows="1">
+                    <RadioButton
+                        x:Name="SignInTab"
+                        Style="{StaticResource PocketTab}"
+                        Content="{DynamicResource OnlineSignInPage}"
+                        GroupName="AuthPage"
+                        IsChecked="True"
+                        Checked="OnAuthPageChanged" />
+                    <RadioButton
+                        x:Name="RegistrationTab"
+                        Style="{StaticResource PocketTab}"
+                        Content="{DynamicResource OnlineRegistrationPage}"
+                        GroupName="AuthPage"
+                        Checked="OnAuthPageChanged" />
+                </UniformGrid>
+            </Border>
+            <TextBlock
+                x:Name="StatusText"
+                DockPanel.Dock="Bottom"
+                MaxHeight="78"
+                TextTrimming="CharacterEllipsis"
+                ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
+                AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource PocketNotice}">
+                        <Setter Property="Margin" Value="2,6,2,0" />
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <Grid>
+                <online:SocialDashboard x:Name="DashboardPage" Visibility="Collapsed" />
+                <online:ConversationView x:Name="ConversationPage" Visibility="Collapsed" />
+                <DockPanel
+                    x:Name="AuthPage"
+                    MaxWidth="420"
+                    HorizontalAlignment="Stretch">
+                    <Border Style="{StaticResource PocketScreen}" Margin="0,14,0,0">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                <Button
+                                    x:Name="SignInButton"
+                                    Style="{StaticResource PocketPrimaryButton}"
+                                    Content="{DynamicResource OnlineSignIn}"
+                                    Click="OnLogin"
+                                    IsDefault="True" />
+                                <Button
+                                    x:Name="RegisterButton"
+                                    Style="{StaticResource PocketPrimaryButton}"
+                                    Visibility="Collapsed"
+                                    Content="{DynamicResource OnlineRegister}"
+                                    Click="OnRegister" />
                             </StackPanel>
-                        </StackPanel>
-                    </ScrollViewer>
+                            <ScrollViewer Style="{StaticResource PocketViewport}">
+                                <StackPanel>
+
+                                    <StackPanel x:Name="CredentialsPanel">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsChecked, ElementName=SignInTab}" Value="True">
+                                                        <Setter Property="Margin" Value="0,22,0,22" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <Label Content="{DynamicResource OnlineLogin}" Target="{Binding ElementName=LoginBox}" />
+                                        <TextBox
+                                            ToolTip="{DynamicResource OnlineLoginHint}"
+                                            x:Name="LoginBox"
+                                            Height="38"
+                                            MaxLength="32"
+                                            AutomationProperties.Name="{DynamicResource OnlineLogin}" />
+                                        <Border Height="30" Visibility="{Binding Visibility, ElementName=SignInButton}" />
+                                        <Label Content="{DynamicResource OnlinePassword}" Target="{Binding ElementName=PasswordBox}" />
+                                        <Grid Height="54">
+                                            <PasswordBox
+                                                Padding="8,6,42,6"
+                                                PasswordChanged="OnPasswordChanged"
+                                                ToolTip="{DynamicResource OnlinePasswordHint}"
+                                                x:Name="PasswordBox"
+                                                MaxLength="128"
+                                                AutomationProperties.Name="{DynamicResource OnlinePassword}" />
+                                            <TextBox
+                                                x:Name="VisiblePassword"
+                                                Height="38"
+                                                Margin="0,4,0,12"
+                                                VerticalContentAlignment="Center"
+                                                MaxLength="128"
+                                                Visibility="Collapsed"
+                                                Padding="8,6,42,6"
+                                                IsUndoEnabled="False"
+                                                TextChanged="OnVisibleChanged"
+                                                AutomationProperties.Name="{DynamicResource OnlinePassword}" />
+                                            <ToggleButton
+                                                x:Name="Reveal"
+                                                Focusable="False"
+                                                Padding="0"
+                                                Checked="ToggleReveal"
+                                                Unchecked="ToggleReveal"
+                                                Width="36"
+                                                Height="34"
+                                                Margin="0,4,2,12"
+                                                HorizontalAlignment="Right"
+                                                AutomationProperties.Name="{DynamicResource PocketShow}"
+                                                ToolTip="{DynamicResource PocketShow}"
+                                                Background="Transparent"
+                                                BorderThickness="0">
+                                                <Grid
+                                                    Width="24"
+                                                    Height="24"
+                                                    RenderOptions.EdgeMode="Aliased">
+                                                    <Path Fill="#57456B" Data="M7 5h10v2h3v2h2v2h2v2h-2v2h-2v2h-3v2H7v-2H4v-2H2v-2H0v-2h2V9h2V7h3z M8 7v2H5v2H3v2h2v2h3v2h8v-2h3v-2h2v-2h-2V9h-3V7z M9 9h6v6H9z" />
+                                                    <Path
+                                                        x:Name="Slash"
+                                                        Stroke="#57456B"
+                                                        StrokeThickness="2"
+                                                        Visibility="Collapsed"
+                                                        Data="M2 2L22 22" />
+                                                </Grid>
+                                            </ToggleButton>
+                                        </Grid>
+                                        <StackPanel x:Name="ConfirmationPanel" Visibility="Collapsed">
+                                            <Label Content="{DynamicResource OnlineConfirmPassword}" Target="{Binding ElementName=ConfirmBox}" />
+                                            <PasswordBox
+                                                x:Name="ConfirmBox"
+                                                MaxLength="128"
+                                                ToolTip="{DynamicResource OnlineConfirmPasswordHint}"
+                                                AutomationProperties.Name="{DynamicResource OnlineConfirmPassword}" />
+                                        </StackPanel>
+
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
                 </DockPanel>
-            </DockPanel>
-        </Grid>
-    </DockPanel>
+            </Grid>
+        </DockPanel>
+        <Border
+            Background="#BBF7F0FA"
+            CornerRadius="12"
+            Visibility="Collapsed"
+            x:Name="BusyCover">
+            <Control Style="{StaticResource OnlineSpinner}" />
+        </Border>
+    </Grid>
 </online:OnlineWindow>

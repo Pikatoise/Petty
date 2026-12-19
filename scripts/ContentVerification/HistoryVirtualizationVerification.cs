@@ -63,7 +63,7 @@ internal static partial class Program
         conversation.Visibility = Visibility.Visible;
         try
         {
-            Render(window, Path.Combine(output, $"history-{language}-empty.png"));
+            window.SetResourceReference(Window.TitleProperty, "OnlineConversation");
             Task initial = conversation.OpenAsync(handler.Correspondent);
             PumpUntil(() => initial.IsCompleted);
             initial.GetAwaiter().GetResult();
@@ -107,7 +107,8 @@ internal static partial class Program
             Task empty = conversation.OpenAsync(handler.Correspondent);
             PumpUntil(() => empty.IsCompleted);
             empty.GetAwaiter().GetResult();
-            Require(list.Items.Count == 0, "A new conversation retained old letters.");
+            Render(window, Path.Combine(output, $"history-{language}-empty.png"));
+            Require(conversation.EmptyText.Visibility == Visibility.Visible && list.Items.Count == 0, "A new conversation retained old letters.");
             Console.WriteLine($"Conversation ({language}): 1000 unique letters; virtual rows {topRows}/{bottomRows}; paging, wrapping and reset passed.");
         }
         finally

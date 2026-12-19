@@ -17,7 +17,7 @@
     WindowStartupLocation="Manual"
     Focusable="False">
     <Window.Resources>
-        <ResourceDictionary Source="../Resources/CozyControls.xaml" />
+        <ResourceDictionary Source="../Resources/PocketControls.xaml" />
     </Window.Resources>
     <Viewbox Stretch="Uniform">
         <Border
@@ -39,15 +39,20 @@
                     x:Name="PlayButton"
                     ToolTip="{DynamicResource Play}"
                     AutomationProperties.Name="{DynamicResource Play}"
-                    Style="{StaticResource CozyButton}"
+                    Style="{StaticResource PocketButton}"
+                    Background="#80F7F0FA"
+                    BorderThickness="0"
+                    BorderBrush="Transparent"
                     MinWidth="0"
                     MinHeight="0"
                     Click="OnPlay"
                     Padding="2"
                     HorizontalAlignment="Stretch">
-                    <ui:SymbolIcon
-                        Symbol="SportSoccer24"
-                        FontSize="18"
+                    <Image
+                        Source="/Petty;component/Resources/ball.png"
+                        Width="25"
+                        Height="25"
+                        RenderOptions.BitmapScalingMode="NearestNeighbor"
                         IsHitTestVisible="False" />
                 </Button>
                 <Button
@@ -55,7 +60,10 @@
                     ToolTip="{DynamicResource PetAction}"
                     AutomationProperties.Name="{DynamicResource PetAction}"
                     ToolTipService.ShowOnDisabled="True"
-                    Style="{StaticResource CozyButton}"
+                    Style="{StaticResource PocketButton}"
+                    Background="#80F7F0FA"
+                    BorderThickness="0"
+                    BorderBrush="Transparent"
                     MinWidth="0"
                     MinHeight="0"
                     Grid.Column="1"
@@ -63,9 +71,11 @@
                     Padding="2"
                     Margin="3,0,0,0"
                     HorizontalAlignment="Stretch">
-                    <ui:SymbolIcon
-                        Symbol="HandRight24"
-                        FontSize="18"
+                    <Image
+                        Source="/Petty;component/Resources/hand.png"
+                        Width="25"
+                        Height="25"
+                        RenderOptions.BitmapScalingMode="NearestNeighbor"
                         IsHitTestVisible="False" />
                 </Button>
                 <Button
@@ -73,7 +83,10 @@
                     Grid.Column="2"
                     ToolTip="{DynamicResource OnlineLetter}"
                     AutomationProperties.Name="{DynamicResource OnlineLetter}"
-                    Style="{StaticResource CozyButton}"
+                    Style="{StaticResource PocketButton}"
+                    Background="#80F7F0FA"
+                    BorderThickness="0"
+                    BorderBrush="Transparent"
                     MinWidth="0"
                     MinHeight="0"
                     Click="OnLetter"

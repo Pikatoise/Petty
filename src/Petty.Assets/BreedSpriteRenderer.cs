@@ -60,7 +60,7 @@ public static class BreedSpriteRenderer
             hy = b.HeadY + (frame % 6 < 3 ? 4 : 1);
         }
 
-        hy = Math.Max(b.Ears == "tuft" ? 7 : b.Ears == "large" ? 6 : 4, hy);
+        hy = Math.Max(b.Ears == "tuft" ? 7 : b.Ears is "large" or "wide" ? 6 : 4, hy);
         if (sleep)
         {
             int width = Math.Min(23, b.Width + (b.Species == "dog" ? 1 : 3));
@@ -157,6 +157,7 @@ public static class BreedSpriteRenderer
             "muzzle" => new[] { "..ooooo....", ".olloooo...", "loooooooo..", "ooooooowwo.", "ooooowwwwww", "osooowwwwww", ".sssowwww..", "..ssccc...." },
             "wedge" => new[] { "..oooo...", ".lloooo..", "looooooo.", "oooooooow", "oooooowww", ".oooowwww", "..soowww.", "...sccc.." },
             "flat" => new[] { ".oooooo..", "lllooooo.", "loooooooo", "oooooooow", "oooooowww", "ooooowwww", ".ssswwwc.", "..scccc.." },
+            "short" => new[] { ".ooooo...", "loooooo..", "looooooo.", "ooooooww.", "ooooowwww", "ooooowwww", ".sooswww.", "..ssccc.." },
             _ => new[] { "..ooooo..", ".llooool.", "llooooooo", "loooooooo", "oooooooow", "oooooowww", ".oooowww.", "..ssccc.." },
         };
         for (int y = 0; y < rows.Length; y++)
@@ -194,6 +195,16 @@ public static class BreedSpriteRenderer
                 c.FillRect(x0, y0 + y, y == 6 ? 2 : 3, 1, p[1]);
             }
         }
+        else if (b.Ears == "wide")
+        {
+            for (int y = 0; y < 4; y++)
+            {
+                c.FillRect(x0 - 1, y0 - 4 + y, 2 + y / 2, 1, earColor);
+                c.FillRect(x0 + 6, y0 - 4 + y, 2 + y / 2, 1, earColor);
+            }
+            c[x0, y0 - 2] = Pink;
+            c[x0 + 7, y0 - 2] = Pink;
+        }
         else
         {
             for (int y = 0; y < earHeight; y++)
@@ -213,6 +224,11 @@ public static class BreedSpriteRenderer
                 c[x0 + 6, y0 - 5] = p[1];
             }
         }
+        if (b.Id == "poodle")
+        {
+            c.FillRect(x0 + 1, y0 - 2, 6, 3, p[2]);
+            c.FillRect(x0 + 2, y0 - 3, 4, 1, p[2]);
+        }
     }
 
     private static void Face(PixelCanvas c, BreedDesign b, CoatDesign coat, int x, int y, bool closed)
@@ -226,10 +242,11 @@ public static class BreedSpriteRenderer
         }
         else
         {
-            c[ex, ey - 1] = b.Id is "siamese" or "siberian-husky" ? 0xFF9DCDE0 : 0xFFD4D68D;
+            c[ex, ey - 1] = b.Id is "siamese" or "siberian-husky" or "ragdoll" ? 0xFF9DCDE0
+                : b.Id == "russian-blue" ? 0xFF83BE86 : 0xFFD4D68D;
             c[ex + 1, ey - 1] = Ink;
         }
-        c[x + (b.Species == "dog" ? 10 : 8), y + 4] = b.Species == "dog" ? Ink : Pink;
+        c[x + (b.Head == "muzzle" ? 10 : 8), y + 4] = b.Species == "dog" ? Ink : Pink;
         c[x + 7, y + 6] = Ink;
     }
 
@@ -264,6 +281,10 @@ public static class BreedSpriteRenderer
             "merle" or "dapple" => (x / 3 + y / 2 * 2) % 5 < 2,
             "brindle" => (x + y / 2) % 5 < 2,
             "mask" => part == "head" && x < 5 || part == "body" && y < 3,
+            "face-mask" => part == "head" && (y >= 4 && x >= 5 || x < 2),
+            "saddle" => part == "body" && (y >= height / 2 || x >= width - 4) || part == "paw" || part == "head" && y >= 4,
+            "tan-points" => part == "paw" || part == "head" && (y == 2 && x is 5 or 7 || y >= 5 && x >= 5),
+            "ticked" => part == "body" && x % 5 > 2 && (x * 3 + y * 7) % 5 < 3,
             _ => false,
         };
         return mark ? p[5] : p[shade];
@@ -278,6 +299,9 @@ public static class BreedSpriteRenderer
             "upright" => [(baseX, bodyY + 4), (5, bodyY + 2), (4, bodyY - 2), (4 + sway, bodyY - 6), (6 + sway, bodyY - 7)],
             "plume" => [(baseX, bodyY + 4), (6, bodyY + 3), (3, bodyY + 1 + sway), (3, bodyY - 2 + sway)],
             "curl" => [(baseX, bodyY + 4), (5, bodyY + 1), (4, bodyY - 3), (7, bodyY - 5 + sway), (9, bodyY - 3 + sway)],
+            "nub" => [(baseX, bodyY + 3), (b.BodyX - 1, bodyY + 1 + sway)],
+            "short" => [(baseX, bodyY + 3), (b.BodyX - 3, bodyY - 1 + sway)],
+            "pom" => [(baseX, bodyY + 3), (7, bodyY + 1), (5, bodyY - 4 + sway)],
             _ => [(baseX, bodyY + 3), (6, bodyY + 2), (3, bodyY + sway)],
         };
         int thickness = b.Tail is "plume" or "curl" ? 3 : 1;
@@ -287,6 +311,10 @@ public static class BreedSpriteRenderer
         }
 
         (int X, int Y) tip = points[^1];
+        if (!curled && b.Tail == "pom")
+        {
+            c.FillRect(tip.X - 1, tip.Y - 1, 4, 3, p[2]);
+        }
         c[tip.X, tip.Y] = Color(coat, p, "tail-tip", 0, 0, 1, 1, 2);
     }
 

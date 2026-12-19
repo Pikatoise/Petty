@@ -42,27 +42,25 @@ internal sealed class Localization
         Preferences = updated;
     }
 
-    public void SetAutostart(bool enabled)
+    public void SaveSettings(string? language, bool autostart)
     {
-        UserPreferences updated = Preferences with
+        UserPreferences previous = Preferences;
+        UserPreferences updated = (previous with
         {
-            Autostart = enabled
-        };
-        _store.Save(updated);
-        Preferences = updated;
-        AutostartChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    public void SetLanguage(string? language)
-    {
-        UserPreferences updated = (Preferences with
-        {
-            Language = language
+            Language = language,
+            Autostart = autostart
         }).Sanitized();
         _store.Save(updated);
         Preferences = updated;
-        Apply();
-        LanguageChanged?.Invoke(this, EventArgs.Empty);
+        if (updated.Language != previous.Language)
+        {
+            Apply();
+            LanguageChanged?.Invoke(this, EventArgs.Empty);
+        }
+        if (updated.Autostart != previous.Autostart)
+        {
+            AutostartChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void Apply()

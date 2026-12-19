@@ -4,7 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="Petty"
-    SizeToContent="WidthAndHeight"
+    Width="285"
+    SizeToContent="Height"
     WindowStyle="None"
     AllowsTransparency="True"
     Background="Transparent"
@@ -12,19 +13,20 @@
     ShowInTaskbar="False"
     Topmost="True"
     WindowStartupLocation="Manual"
-    FontFamily="Segoe UI"
+    FontFamily="{StaticResource PocketFont}"
     FontSize="15"
-    Foreground="{StaticResource CozyText}"
+    Foreground="{StaticResource PocketText}"
     UseLayoutRounding="True">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="../Resources/CozyControls.xaml" />
+                <ResourceDictionary Source="../Resources/PocketControls.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <Style x:Key="TrayMenuItem" TargetType="Button">
+                <Setter Property="Margin" Value="0,1" />
                 <Setter Property="Background" Value="Transparent" />
-                <Setter Property="Foreground" Value="{StaticResource CozyText}" />
-                <Setter Property="Padding" Value="10,6" />
+                <Setter Property="Foreground" Value="{StaticResource PocketText}" />
+                <Setter Property="Padding" Value="10,10" />
                 <Setter Property="HorizontalContentAlignment" Value="Left" />
                 <Setter Property="Template">
                     <Setter.Value>
@@ -38,13 +40,13 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Row" Property="Background" Value="{StaticResource CozySurface}" />
+                                    <Setter TargetName="Row" Property="Background" Value="{StaticResource PocketSurface}" />
                                 </Trigger>
                                 <Trigger Property="IsKeyboardFocused" Value="True">
-                                    <Setter TargetName="Row" Property="Background" Value="{StaticResource CozySurface}" />
+                                    <Setter TargetName="Row" Property="Background" Value="{StaticResource PocketSurface}" />
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="Row" Property="Background" Value="{StaticResource CozyEdge}" />
+                                    <Setter TargetName="Row" Property="Background" Value="{StaticResource PocketEdge}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -54,26 +56,66 @@
         </ResourceDictionary>
     </Window.Resources>
     <Border
-        Background="{StaticResource CozyBackground}"
-        BorderBrush="{StaticResource CozyBorder}"
-        BorderThickness="1"
-        CornerRadius="12">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        LayoutTransform="{StaticResource PocketScale}"
+        Background="{StaticResource PocketBackground}"
+        BorderBrush="{StaticResource PocketBorder}"
+        BorderThickness="2"
+        CornerRadius="16,16,28,16"
+        Padding="6">
+        <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="18,12">
+                <StackPanel Orientation="Horizontal" Margin="12,6">
+                    <Image
+                        Width="24"
+                        Height="24"
+                        Margin="0,0,8,0"
+                        Source="/Petty;component/Resources/AppIcon.png"
+                        RenderOptions.BitmapScalingMode="NearestNeighbor" />
                     <TextBlock
                         Text="Petty"
-                        Foreground="{StaticResource CozyMuted}"
-                        FontWeight="SemiBold"
+                        Foreground="{StaticResource PocketMuted}"
+                        FontWeight="Normal"
                         VerticalAlignment="Center" />
                 </StackPanel>
-                <Border Height="1" Background="{StaticResource CozyEdge}" />
+                <Viewbox StretchDirection="DownOnly" Margin="4,4,4,9">
+                    <StackPanel
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        RenderOptions.EdgeMode="Aliased">
+                        <Image
+                            Source="{StaticResource RewardHeart}"
+                            Width="24"
+                            Height="24"
+                            ToolTip="{DynamicResource DebugHappiness}" />
+                        <TextBlock
+                            x:Name="Happiness"
+                            VerticalAlignment="Center"
+                            Margin="6,0"
+                            Text="—/100" />
+                        <TextBlock
+                            Text="|"
+                            Margin="3,0,9,0"
+                            VerticalAlignment="Center" />
+                        <Image
+                            Source="{StaticResource RewardFood}"
+                            Width="24"
+                            Height="24"
+                            ToolTip="{DynamicResource DebugSatiety}" />
+                        <TextBlock
+                            x:Name="Satiety"
+                            VerticalAlignment="Center"
+                            Margin="6,0"
+                            Text="—/100" />
+                    </StackPanel>
+                </Viewbox>
+                <Border Height="1" Background="{StaticResource PocketEdge}" />
                 <StackPanel x:Name="ActionsPanel" Margin="5,4">
                     <Button
                         Style="{StaticResource TrayMenuItem}"
+                        x:Name="NetworkButton"
                         Click="OnAccount"
-                        AutomationProperties.Name="{DynamicResource OnlineAccountAndFriends}">
-                        <TextBlock Text="{DynamicResource OnlineAccountAndFriends}" TextWrapping="Wrap" />
+                        AutomationProperties.Name="{DynamicResource PocketNetwork}">
+                        <TextBlock Text="{DynamicResource PocketNetwork}" TextWrapping="Wrap" />
                     </Button>
                     <Button
                         Style="{StaticResource TrayMenuItem}"
@@ -82,13 +124,13 @@
                         <TextBlock Text="{DynamicResource TraySettings}" TextWrapping="Wrap" />
                     </Button>
                 </StackPanel>
-                <Border Height="1" Background="{StaticResource CozyEdge}" />
+                <Border Height="1" Background="{StaticResource PocketEdge}" />
                 <Button
                     Style="{StaticResource TrayMenuItem}"
                     Click="OnExit"
                     Margin="5,4"
-                    AutomationProperties.Name="{DynamicResource TrayExit}">
-                    <TextBlock Text="{DynamicResource TrayExit}" TextWrapping="Wrap" />
+                    AutomationProperties.Name="{DynamicResource PocketTrayExit}">
+                    <TextBlock Text="{DynamicResource PocketTrayExit}" TextWrapping="Wrap" />
                 </Button>
             </StackPanel>
         </ScrollViewer>

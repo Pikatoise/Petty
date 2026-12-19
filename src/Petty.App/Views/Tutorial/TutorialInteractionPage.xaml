@@ -3,21 +3,22 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     x:Class="Petty.App.Views.Tutorial.TutorialInteractionPage"
-    Background="{StaticResource CozyBackground}"
-    Foreground="{StaticResource CozyText}"
-    FontFamily="Segoe UI"
+    Background="Transparent"
+    Foreground="{StaticResource PocketText}"
+    FontFamily="{StaticResource PocketFont}"
     UseLayoutRounding="True">
     <Page.Resources>
-        <ResourceDictionary Source="../../Resources/CozyControls.xaml" />
+        <ResourceDictionary Source="../../Resources/PocketControls.xaml" />
     </Page.Resources>
     <ScrollViewer
         x:Name="PageScroll"
-        VerticalScrollBarVisibility="Auto"
+        VerticalScrollBarVisibility="Hidden"
         HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
+        <StackPanel Margin="0,0,12,0">
             <Border
-                Background="{StaticResource CozySurface}"
-                BorderBrush="{StaticResource CozyEdge}"
+                MaxHeight="{Binding ActualHeight, ElementName=PageScroll}"
+                Background="{StaticResource PocketDisplay}"
+                BorderBrush="{StaticResource PocketEdge}"
                 BorderThickness="1"
                 CornerRadius="14"
                 Padding="8">
@@ -33,7 +34,7 @@
                             Canvas.Top="182"
                             Width="440"
                             Height="2"
-                            Background="{StaticResource CozyEdge}"
+                            Background="{StaticResource PocketEdge}"
                             CornerRadius="1" />
                         <Image
                             x:Name="PetImage"
@@ -45,15 +46,20 @@
                             x:Name="ActionMenu"
                             Canvas.Left="180"
                             Canvas.Top="38"
-                            Background="{StaticResource CozyBackground}"
+                            Background="{StaticResource PocketBackground}"
                             CornerRadius="8"
                             Padding="8,5">
                             <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon
-                                    Symbol="SportSoccer24"
-                                    FontSize="22"
-                                    Margin="0,0,12,0" />
-                                <ui:SymbolIcon Symbol="HandRight24" FontSize="22" />
+                                <Image
+                                    Width="25"
+                                    Height="25"
+                                    Source="/Petty;component/Resources/ball.png"
+                                    RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                <Image
+                                    Width="25"
+                                    Height="25"
+                                    Source="/Petty;component/Resources/hand.png"
+                                    RenderOptions.BitmapScalingMode="NearestNeighbor" />
                             </StackPanel>
                         </Border>
                     </Canvas>
@@ -61,24 +67,34 @@
             </Border>
             <TextBlock
                 x:Name="PageHeading"
-                FontSize="19"
-                FontWeight="SemiBold"
+                FontSize="20"
+                FontWeight="Normal"
                 TextWrapping="Wrap"
                 Margin="0,14,0,8"
                 Text="{DynamicResource TutorialHeading3}" />
             <TextBlock
                 x:Name="PageDescription"
-                FontSize="14"
-                LineHeight="21"
+                FontFamily="Segoe UI"
+                FontSize="17"
+                LineHeight="24"
                 TextWrapping="Wrap"
                 Text="{DynamicResource TutorialBody3}" />
             <TextBlock
                 x:Name="PageNote"
-                FontSize="13"
-                Foreground="{StaticResource CozyMuted}"
+                FontFamily="Segoe UI"
+                FontSize="17"
+                Foreground="{StaticResource PocketMuted}"
                 TextWrapping="Wrap"
                 Margin="0,8,0,0"
                 Text="{DynamicResource TutorialNote3}" />
+            <TextBlock
+                x:Name="BondExplanation"
+                FontFamily="Segoe UI"
+                FontSize="17"
+                LineHeight="24"
+                TextWrapping="Wrap"
+                Margin="0,12,0,0"
+                Text="{DynamicResource TutorialBond}" />
         </StackPanel>
     </ScrollViewer>
 </Page>

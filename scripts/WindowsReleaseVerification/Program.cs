@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
+using System.Windows.Forms;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -95,8 +96,44 @@ internal static partial class Program
                         Require(second.WaitForExit(3000) && second.ExitCode == 3, "Second instance did not exit promptly with code 3.");
                     }
 
+                    var runtime = (PetRuntime)Get(app, "_runtime")!;
+                    runtime.Snapshot.Bond = runtime.Snapshot.Bond with
+                    {
+                        Points = PetBond.Close - 1
+                    };
                     Invoke(app, "ShowSettings");
                     var settings = (SettingsWindow)Get(app, "_settings")!;
+                    var nameBox = (System.Windows.Controls.TextBox)settings.FindName("NameBox");
+                    settings.UpdateLayout();
+                    settings.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                    Screen screen = Forms.Screen.PrimaryScreen!;
+                    System.Drawing.Rectangle bounds = screen.Bounds;
+                    System.Drawing.Rectangle work = screen.WorkingArea;
+                    Point origin = settings.PointToScreen(new Point());
+                    Point corner = settings.PointToScreen(new Point(settings.ActualWidth, settings.ActualHeight));
+                    double width = corner.X - origin.X;
+                    double height = corner.Y - origin.Y;
+                    double left = Math.Clamp(bounds.Left + (bounds.Width - width) / 2, work.Left + 8, Math.Max(work.Left + 8, work.Right - 8 - width));
+                    double top = Math.Clamp(bounds.Top + (bounds.Height - height) / 2, work.Top + 8, Math.Max(work.Top + 8, work.Bottom - 8 - height));
+                    Console.WriteLine($"Settings origin {origin}, size {width} x {height}, expected {left}, {top}. Screen {bounds}, work area {work}.");
+                    Require(Math.Abs(origin.X - left) <= 1 && Math.Abs(origin.Y - top) <= 1, "Settings did not open at the screen center.");
+                    Size initialSize = settings.RenderSize;
+                    foreach (string tab in new[] { "AppTab", "PetTab" })
+                    {
+                        var control = (System.Windows.Controls.RadioButton)settings.FindName(tab);
+                        control.IsChecked = true;
+                        control.Focus();
+                        settings.UpdateLayout();
+                        Require(initialSize == settings.RenderSize && settings.SizeToContent == SizeToContent.Manual,
+                            "Changing tabs resized the settings window.");
+                    }
+                    CheckRenameAccess(app, settings, nameBox, runtime, store);
+                    settings.WindowState = WindowState.Minimized;
+                    Invoke(settings, "OnBond", null, new RoutedEventArgs());
+                    Require(settings.WindowState == WindowState.Normal, "A notification must restore its minimized owner.");
+                    var popup = (System.Windows.Controls.Primitives.Popup)settings.Template.FindName("Feedback", settings);
+                    var rows = (System.Windows.Controls.StackPanel)settings.Template.FindName("FeedbackRows", settings);
+                    Require(popup.IsOpen && rows.Children.Count == 3, "Bond notice should display all three levels.");
                     Invoke(settings, "ShowAutostartError");
                     Require(((System.Windows.Controls.TextBlock)settings.FindName("ProgramStatusText")).Text == app.FindResource("AutostartError") as string,
                         "Silent autostart error feedback is missing.");
@@ -104,30 +141,26 @@ internal static partial class Program
                     string blockedPath = Path.Combine(data, "blocked-state-path");
                     Directory.CreateDirectory(blockedPath);
                     typeof(App).GetField("_store", PrivateInstance)!.SetValue(app, new PetStateStore(blockedPath));
-                    ((System.Windows.Controls.TextBox)settings.FindName("NameBox")).Text = "UnsavedName";
+                    nameBox.Text = "UnsavedName";
                     Require(Invoke(settings, "SaveName") is false, "Failed rename was accepted.");
                     Require(((System.Windows.Controls.TextBlock)settings.FindName("StatusText")).Text == app.FindResource("PetSaveError") as string,
                         "Failed rename was presented as saved.");
-                    Require(((PetRuntime)Get(app, "_runtime")!).Snapshot.PetName == "WindowsCheck", "Failed rename changed the running identity.");
-                    ((System.Windows.Controls.TextBox)settings.FindName("NameBox")).Text = "WindowsCheck";
+                    Require(runtime.Snapshot.PetName == "RenamedPet", "Failed rename changed the running identity.");
+                    nameBox.Text = "RenamedPet";
                     Require(Invoke(settings, "SaveName") is true, "Restoring the unchanged name should not write state.");
                     object? oldSession = Get(app, "_session");
                     object? oldWindow = Get(app, "_window");
-                    app.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-                    {
-                        CreationWizardWindow creator = app.Windows.OfType<CreationWizardWindow>().Single();
-                        ((System.Windows.Controls.TextBox)creator.FindName("NameBox")).Text = "Replacement";
-                        ((System.Windows.Controls.Button)creator.FindName("NextCoatButton")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
-                        Invoke(creator, "OnCreate", null, new RoutedEventArgs());
-                    });
                     Invoke(app, "OnNewPetRequested", null, EventArgs.Empty);
                     Require(ReferenceEquals(oldSession, Get(app, "_session")) && ReferenceEquals(oldWindow, Get(app, "_window")),
                         "Failed replacement disposed the current pet.");
-                    Require(((PetRuntime)Get(app, "_runtime")!).Snapshot.PetName == "WindowsCheck", "Failed replacement changed identity.");
+                    Require(runtime.Snapshot.PetName == "RenamedPet", "Failed replacement changed identity.");
                     typeof(App).GetField("_store", PrivateInstance)!.SetValue(app, oldStore);
-                    ((SettingsWindow)Get(app, "_settings")!).Close();
+                    Require(((System.Windows.Controls.TextBlock)settings.FindName("StatusText")).Text == app.FindResource("ReplacementError") as string, "Missing deletion failure feedback.");
                     app.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
                     {
+                        Require(Get(app, "_session") is null && Get(app, "_settings") is null && Get(app, "_window") is null,
+                            "Replacement did not stop the old session before opening the creator.");
+                        Require(((PetStateStore)oldStore!).Load().Status == LoadStatus.Missing, "Old pet is still recoverable.");
                         CreationWizardWindow creator = app.Windows.OfType<CreationWizardWindow>().Single();
                         ((System.Windows.Controls.TextBox)creator.FindName("NameBox")).Text = "WindowsCheck";
                         ((System.Windows.Controls.Button)creator.FindName("NextCoatButton")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
@@ -159,7 +192,9 @@ internal static partial class Program
                 Require(Get(service, "_popup") is null, "Shell recovery left a stale tray popup.");
                 Require(File.ReadAllText(Path.Combine(data, "petty.log")).Contains("desktop windows reattached"), "Shell notification was not processed.");
                 Invoke(service, "OnMouseUp", null, new Forms.MouseEventArgs(Forms.MouseButtons.Right, 1, 0, 0, 0));
-                Require(Get(service, "_popup") is not null, "Tray popup could not reopen after recovery.");
+                Require(Get(service, "_popup") is TrayPopupWindow trayPopup &&
+                    !((System.Windows.Controls.Button)trayPopup.FindName("NetworkButton")).IsKeyboardFocused,
+                    "Tray popup could not reopen without selecting Network.");
                 service.GetType().GetMethod("ClosePopup")!.Invoke(service, null);
                 foreach (PetWindow pet in app.Windows.OfType<PetWindow>())
                 {
@@ -270,6 +305,35 @@ internal static partial class Program
             Require(key.GetValue("Petty") is null, "Invalid path mutated startup registration.");
         }
         finally { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); }
+    }
+
+    private static void CheckRenameAccess(App app, SettingsWindow settings, System.Windows.Controls.TextBox nameBox, PetRuntime runtime, PetStateStore store)
+    {
+        Require(nameBox.IsReadOnly && nameBox.Text == "WindowsCheck", "Settings did not show the locked name at eight points.");
+        Require(Invoke(app, "OnRenameRequested", "LockedName") is false, "Direct rename bypassed the bond requirement.");
+
+        SetBond(PetBond.Close);
+        Require(!nameBox.IsReadOnly, "Name did not unlock in open settings at nine points.");
+        nameBox.Text = "RenamedPet";
+        Require(Invoke(settings, "SaveName") is true && store.Load().Snapshot?.PetName == "RenamedPet", "Unlocked rename did not save.");
+
+        nameBox.Text = "PendingName";
+        nameBox.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.Next));
+        Require(store.Load().Snapshot?.PetName == "RenamedPet", "Editing or leaving the name field saved a draft.");
+        SetBond(PetBond.Close - 1);
+        Require(nameBox.IsReadOnly && nameBox.Text == "RenamedPet",
+            "Relocking the name did not cancel the pending edit.");
+        Require(store.Load().Snapshot?.PetName == "RenamedPet", "Relocking changed the saved name.");
+        SetBond(PetBond.Close);
+
+        void SetBond(int points)
+        {
+            runtime.Snapshot.Bond = runtime.Snapshot.Bond with
+            {
+                Points = points
+            };
+            Invoke(app, "OnSessionStateChanged", null, "verification-bond");
+        }
     }
 
     private static object? Get(object target, string field) => target.GetType().GetField(field, PrivateInstance)!.GetValue(target);

@@ -66,6 +66,44 @@ public sealed class PetStateStore
 
     public string BackupPath => FilePath + BackupSuffix;
 
+    private (ReadOutcome Primary, ReadOutcome Backup) EnsureCompatible()
+    {
+        ReadOutcome Read(string path)
+        {
+            ReadOutcome result = TryRead(path, out _, out string? error);
+            return result == ReadOutcome.Unsupported ? throw new InvalidOperationException(error) : result;
+        }
+
+        return (Read(FilePath), Read(BackupPath));
+    }
+
+    /// <summary>Remove only this pet after explicit replacement confirmation.</summary>
+    public void DeleteForReplacement()
+    {
+        lock (_gate)
+        {
+            EnsureCompatible();
+            File.Delete(FilePath + TempSuffix);
+            // Delete the primary last. Preserve recovery data if Windows refuses the final delete.
+            byte[]? backup = File.Exists(BackupPath) ? File.ReadAllBytes(BackupPath) : null;
+            File.Delete(BackupPath);
+            try
+            {
+                File.Delete(FilePath);
+            }
+            catch
+            {
+                if (backup is not null)
+                {
+                    using var stream = new FileStream(BackupPath, FileMode.CreateNew, FileAccess.Write);
+                    stream.Write(backup);
+                    stream.Flush(true);
+                }
+                throw;
+            }
+        }
+    }
+
     public LoadResult Load()
     {
         lock (_gate)
@@ -116,18 +154,7 @@ public sealed class PetStateStore
 
         lock (_gate)
         {
-            // File.Replace also overwrites the backup, so protect both copies.
-            ReadOutcome primary = TryRead(FilePath, out _, out string? primaryError);
-            ReadOutcome backup = TryRead(BackupPath, out _, out string? backupError);
-            if (primary is ReadOutcome.Unsupported)
-            {
-                throw new InvalidOperationException(primaryError);
-            }
-
-            if (backup is ReadOutcome.Unsupported)
-            {
-                throw new InvalidOperationException(backupError);
-            }
+            (ReadOutcome primary, ReadOutcome backup) = EnsureCompatible();
 
             string? directory = Path.GetDirectoryName(FilePath);
             if (!string.IsNullOrEmpty(directory))

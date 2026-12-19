@@ -41,6 +41,7 @@ internal sealed partial class DebugWindow : Window
         _savePet = savePet;
         _pendingTuning = settings.Sanitized();
         InitializeComponent();
+        AdaptiveWindowLayout.Attach(this);
         DebugParameterControl[] controls =
         [
             SatietyDecayControl, HappinessDecayControl, HungryControl, TiredControl, RecoveryControl,
@@ -249,6 +250,7 @@ internal sealed partial class DebugWindow : Window
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
             {
+                StatusText.Tag = Petty.App.Resources.NoticeKind.Error;
                 StatusText.Text = string.Format(Localization.Text("DebugSaveError"), ex.Message);
             }
         }
@@ -275,7 +277,16 @@ internal sealed partial class DebugWindow : Window
 
     public void ShowLoadError() => SetStatus("DebugLoadError");
     private void Request(bool accepted) => SetStatus(accepted ? "DebugActionStarted" : "DebugActionUnavailable");
-    private void SetStatus(string key) => StatusText.SetResourceReference(TextBlock.TextProperty, key);
+    private void SetStatus(string key)
+    {
+        StatusText.Tag = key switch
+        {
+            "DebugInvalidNumber" or "DebugActionUnavailable" => Petty.App.Resources.NoticeKind.Warning,
+            "DebugPetSaveError" or "DebugLoadError" => Petty.App.Resources.NoticeKind.Error,
+            _ => Petty.App.Resources.NoticeKind.Success
+        };
+        StatusText.SetResourceReference(TextBlock.TextProperty, key);
+    }
     private static string Format(double value) => value.ToString("0.########", CultureInfo.CurrentCulture);
 
     private void Refresh(object? sender, EventArgs e)
@@ -287,9 +298,14 @@ internal sealed partial class DebugWindow : Window
         string localizedActivity = Application.Current.TryFindResource("DebugState" + activity) as string ?? activity;
         string clipKey = clip.Length > 0 ? "DebugClip" + char.ToUpperInvariant(clip[0]) + clip[1..] : "";
         string localizedClip = Application.Current.TryFindResource(clipKey) as string ?? clip;
-        DiagnosticsText.Text = string.Format(CultureInfo.CurrentCulture, Localization.Text("DebugDiagnostics"),
-            localizedActivity, localizedClip, session?.DebugFps ?? 0, _runtime.Needs.Satiety,
-            _runtime.Needs.Happiness, _runtime.Bowl.Food, area?.Left ?? 0, area?.Right ?? 0, area?.FloorY ?? 0, Environment.NewLine);
+        PocketStateValue.Text = localizedActivity;
+        PocketClipValue.Text = localizedClip;
+        PocketFPSValue.Text = $"{session?.DebugFps ?? 0:0.#}";
+        DebugSatietyValue.Text = $"{_runtime.Needs.Satiety:0.#}";
+        DebugHappinessValue.Text = $"{_runtime.Needs.Happiness:0.#}";
+        PocketFoodValue.Text = $"{_runtime.Bowl.Food:0.#}";
+        PocketAreaValue.Text = $"{area?.Left ?? 0:0}–{area?.Right ?? 0:0}";
+        PocketFloorValue.Text = $"{area?.FloorY ?? 0:0}";
         ShowNeeds();
     }
 }

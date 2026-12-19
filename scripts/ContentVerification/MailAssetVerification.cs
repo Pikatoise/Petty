@@ -11,8 +11,8 @@ internal static partial class Program
     private static void CheckMailAssets(string root, string embedded)
     {
         string mailRoot = Path.Combine(embedded, "mail-packs");
-        Require(Directory.GetFiles(mailRoot, "*.json", SearchOption.AllDirectories).Length == 40,
-            "Embedded release must contain forty mail atlases.");
+        Require(Directory.GetFiles(mailRoot, "*.json", SearchOption.AllDirectories).Length == 120,
+            "Embedded release must contain 120 mail atlases.");
         foreach (string? appearance in new[] { null, "unknown-custom-appearance", "../../outside", PetCatalog.DefaultAssetId })
         {
             Require(PostmanCoordinator.LoadMailSheet(appearance).Metadata.Character == PetCatalog.DefaultAssetId + "-mail",
@@ -73,6 +73,6 @@ internal static partial class Program
                 }
             }
         }
-        Require(count == 1440, "Expected 1,440 frozen mail frames.");
+        Require(count == 4320, "Expected 4,320 frozen mail frames.");
     }
 }

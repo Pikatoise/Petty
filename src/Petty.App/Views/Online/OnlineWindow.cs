@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
+
 using Petty.App.Online;
 using Petty.Online.Client;
 
@@ -26,10 +26,7 @@ public class OnlineWindow : Window
         Width = 540;
         Height = 610;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        FontFamily = new FontFamily("Segoe UI");
-        FontSize = 14;
-        SetResourceReference(BackgroundProperty, "CozyBackground");
-        SetResourceReference(ForegroundProperty, "CozyText");
+        Style = (Style)FindResource("PocketWindow");
         Resources.MergedDictionaries.Add(new ResourceDictionary
         {
             Source = new Uri("/Petty;component/Resources/OnlineControls.xaml", UriKind.Relative)
@@ -44,9 +41,9 @@ public class OnlineWindow : Window
         };
     }
 
-    private protected void InitializeOnline(OnlineCoordinator online, bool requiresAccount = true, Func<double>? preferredWidth = null)
+    private protected void InitializeOnline(OnlineCoordinator online, bool requiresAccount = true)
     {
-        AdaptiveWindowLayout.Attach(this, preferredWidth);
+        AdaptiveWindowLayout.Attach(this);
         _online = online;
         _requiresAccount = requiresAccount;
         _session = online.Client.SessionId;
@@ -61,7 +58,17 @@ public class OnlineWindow : Window
         }
     });
 
-    protected void Status(string key) => ((TextBlock)FindName("StatusText")).SetResourceReference(TextBlock.TextProperty, key);
+    protected void Status(string key)
+    {
+        var status = (TextBlock)FindName("StatusText");
+        status.Tag = key switch
+        {
+            "OnlineDone" or "OnlineRegistered" or "OnlineLetterSent" => Petty.App.Resources.NoticeKind.Success,
+            "OnlineNotConfigured" or "OnlineWorking" or "OnlineQuotaReached" => Petty.App.Resources.NoticeKind.Warning,
+            _ => Petty.App.Resources.NoticeKind.Error
+        };
+        status.SetResourceReference(TextBlock.TextProperty, key);
+    }
 
     protected async Task<bool> RunAsync(Func<Task> operation)
     {
@@ -71,7 +78,16 @@ public class OnlineWindow : Window
         }
         Busy = true;
         ((UIElement)Content).IsEnabled = false;
-        Status("OnlineWorking");
+        if (this is AccountWindow account)
+        {
+            account.StatusText.Text = string.Empty;
+            account.DashboardPage.LoadingSpinner.Opacity = 0;
+            account.BusyCover.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            Status("OnlineWorking");
+        }
         try
         {
             if (_requiresAccount && (_session is null || _session != Online.Client.SessionId))
@@ -98,6 +114,11 @@ public class OnlineWindow : Window
         finally
         {
             Busy = false;
+            if (this is AccountWindow auth)
+            {
+                auth.BusyCover.Visibility = Visibility.Collapsed;
+                auth.DashboardPage.LoadingSpinner.Opacity = 1;
+            }
             ((UIElement)Content).IsEnabled = true;
             UpdateAvailability();
         }

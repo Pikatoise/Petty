@@ -13,11 +13,26 @@ public partial class SocialDashboard : UserControl, IDisposable
     private CancellationToken _lifetime;
     private Row? _confirmation;
     private bool _blocking;
+    private bool _reportRefresh;
     private IInputElement? _returnFocus;
     public event Action<Friend>? OpenConversation;
     public event RoutedEventHandler? Logout;
 
     public SocialDashboard() => InitializeComponent();
+
+    private void OnDashboardSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool compact = e.NewSize.Width < 390;
+        LogoutText.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        LogoutIcon.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+        ProfileArt.Height = ProfileArt.Width = compact ? 32 : 46;
+    }
+
+    private void OnRowSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var row = (DockPanel)sender;
+        DockPanel.SetDock(row.Children[0], e.NewSize.Width < 330 ? Dock.Bottom : Dock.Right);
+    }
 
     internal void Initialize(OnlineCoordinator online, Func<Func<Task>, Task<bool>> run, CancellationToken lifetime)
     {
@@ -36,10 +51,11 @@ public partial class SocialDashboard : UserControl, IDisposable
         {
             return;
         }
-        LoadingText.Visibility = Visibility.Collapsed;
-        if (!success)
+        LoadingSpinner.Visibility = Visibility.Collapsed;
+        if (_reportRefresh || !success)
         {
-            Feedback("OnlineRequestFailed");
+            _reportRefresh = false;
+            Feedback(success ? "OnlineDone" : "OnlineRequestFailed");
         }
     }
 
@@ -49,8 +65,9 @@ public partial class SocialDashboard : UserControl, IDisposable
     {
         CloseModal();
         FriendLogin.Clear();
-        UserLogin.SetResourceReference(TextBlock.TextProperty, "OnlineWorking");
-        LoadingText.Visibility = Visibility.Visible;
+        _reportRefresh = false;
+        UserLogin.Text = string.Empty;
+        LoadingSpinner.Visibility = Visibility.Visible;
         foreach (ItemsControl list in new[] { FriendsList, IncomingList, OutgoingList, BlockedList })
         {
             list.ItemsSource = null;
@@ -66,11 +83,15 @@ public partial class SocialDashboard : UserControl, IDisposable
         {
             return;
         }
-        UserLogin.Text = _online.Account?.Login ?? Localization.Text("OnlineWorking");
-        LoadingText.Visibility = Visibility.Collapsed;
-        SetRows(FriendsList, _online.Friends.Select(f => new Row(f.UserId, f.Login)));
-        SetRows(IncomingList, _online.Requests.Incoming.Select(r => new Row(r.User.UserId, r.User.Login, r.RequestId)));
-        SetRows(OutgoingList, _online.Requests.Outgoing.Select(r => new Row(r.User.UserId, r.User.Login, r.RequestId)));
+        ProfileArt.Source = PetPortrait.Get(_online.Account?.PetAssetId);
+        UserLogin.Text = _online.Account?.Login ?? string.Empty;
+        if (!_reportRefresh)
+        {
+            LoadingSpinner.Visibility = Visibility.Collapsed;
+        }
+        SetRows(FriendsList, _online.Friends.Select(f => new Row(f.UserId, f.Login, null, f.PetAssetId)));
+        SetRows(IncomingList, _online.Requests.Incoming.Select(r => new Row(r.User.UserId, r.User.Login, r.RequestId, r.User.PetAssetId)));
+        SetRows(OutgoingList, _online.Requests.Outgoing.Select(r => new Row(r.User.UserId, r.User.Login, r.RequestId, r.User.PetAssetId)));
         SetRows(BlockedList, _online.BlockedUsers.Select(u => new Row(u.UserId, u.Login)));
     }
 
@@ -94,7 +115,7 @@ public partial class SocialDashboard : UserControl, IDisposable
     private void OnHistory(object sender, RoutedEventArgs e)
     {
         Row row = Selected(sender);
-        OpenConversation?.Invoke(new Friend(row.UserId, row.Login, null, null));
+        OpenConversation?.Invoke(new Friend(row.UserId, row.Login, null, row.AssetId));
     }
 
     private void OnLogout(object sender, RoutedEventArgs e) => Logout?.Invoke(sender, e);
@@ -108,18 +129,18 @@ public partial class SocialDashboard : UserControl, IDisposable
     {
         _returnFocus = Keyboard.FocusedElement;
         Modal.Visibility = Visibility.Visible;
-        DashboardScroll.IsEnabled = false;
+        Dashboard.IsEnabled = false;
         AddForm.Visibility = add ? Visibility.Visible : Visibility.Collapsed;
         ConfirmationForm.Visibility = add ? Visibility.Collapsed : Visibility.Visible;
         AddButton.IsDefault = add;
-        ConfirmButton.IsDefault = !add;
+        CancelConfirmation.IsDefault = !add;
     }
 
     private void CloseModal()
     {
         Modal.Visibility = Visibility.Collapsed;
-        DashboardScroll.IsEnabled = true;
-        AddButton.IsDefault = ConfirmButton.IsDefault = false;
+        Dashboard.IsEnabled = true;
+        AddButton.IsDefault = CancelConfirmation.IsDefault = false;
         _confirmation = null;
         _returnFocus?.Focus();
         _returnFocus = null;
@@ -141,7 +162,7 @@ public partial class SocialDashboard : UserControl, IDisposable
         _blocking = block;
         ConfirmationText.Text = string.Format(Localization.Text(block ? "OnlineConfirmBlock" : "OnlineConfirmRemove"), row.Login);
         ConfirmButton.SetResourceReference(ContentControl.ContentProperty, block ? "OnlineBlock" : "OnlineRemove");
-        ConfirmButton.Focus();
+        CancelConfirmation.Focus();
     }
     private void OnBlock(object sender, RoutedEventArgs e) => Confirm(Selected(sender), true);
     private void OnRemove(object sender, RoutedEventArgs e) => Confirm(Selected(sender), false);
@@ -157,9 +178,9 @@ public partial class SocialDashboard : UserControl, IDisposable
         if (success && session == _online.Client.SessionId)
         {
             CloseModal();
+            _reportRefresh = true;
+            LoadingSpinner.Visibility = Visibility.Visible;
             _online.RefreshFriends();
-            LoadingText.Visibility = Visibility.Visible;
-            Feedback("OnlineDone");
         }
     }
 
@@ -198,5 +219,9 @@ public partial class SocialDashboard : UserControl, IDisposable
         _online.FriendsRefreshCompleted -= RefreshCompleted;
     }
 
-    private sealed record Row(Guid UserId, string Login, Guid? RequestId = null);
+    private sealed record Row(Guid UserId, string Login, Guid? RequestId = null, string? AssetId = null)
+    {
+        public System.Windows.Media.ImageSource? Portrait => PetPortrait.Get(AssetId);
+        public string Breed => PetPortrait.Breed(AssetId);
+    }
 }

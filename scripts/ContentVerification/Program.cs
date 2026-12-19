@@ -20,8 +20,8 @@ internal static partial class Program
         Directory.CreateDirectory(output);
         var problems = new List<string>();
         string embedded = EmbeddedContent.Sprites;
-        Require(Directory.GetFiles(Path.Combine(embedded, "packs"), "*.json", SearchOption.AllDirectories).Length == 40,
-            "Embedded release must contain forty metadata files.");
+        Require(Directory.GetFiles(Path.Combine(embedded, "packs"), "*.json", SearchOption.AllDirectories).Length == 120,
+            "Embedded release must contain 120 metadata files.");
         foreach (string metadata in Directory.EnumerateFiles(Path.Combine(embedded, "packs"), "*.json", SearchOption.AllDirectories))
         {
             SpriteSheet bundled = SpriteSheetLoader.Load(Path.GetDirectoryName(metadata)!, Path.GetFileNameWithoutExtension(metadata));
@@ -35,8 +35,8 @@ internal static partial class Program
             EmbeddedContent.Licenses.Contains("2026 \"Petty\"", StringComparison.Ordinal), "Embedded license notices are missing.");
         IReadOnlyList<SpriteVariant> variants = SpriteAssetLocator.Discover(reportProblem: problems.Add);
         Require(problems.Count == 0, string.Join("; ", problems));
-        Require(variants.Count == 40, $"Expected 40 discovered coats, got {variants.Count}.");
-        Require(variants.GroupBy(v => v.BreedId).Count() == 8, "Expected 8 breeds.");
+        Require(variants.Count == 120, $"Expected 120 discovered coats, got {variants.Count}.");
+        Require(variants.GroupBy(v => v.BreedId).Count() == 24, "Expected 24 breeds.");
         var silhouettes = new HashSet<string>();
         var atlasHashes = new HashSet<string>();
         int frameCount = 0;
@@ -86,17 +86,19 @@ internal static partial class Program
                 Require(silhouettes.Add(Convert.ToHexString(SHA256.HashData(mask))), "Breeds share the same silhouette.");
             }
         }
-        Require(silhouettes.Count == 8 && frameCount == 2560, "Unexpected silhouette/frame count.");
+        Require(silhouettes.Count == 24 && frameCount == 7680, "Unexpected silhouette/frame count.");
         Require(SpriteAssetLocator.FindSharedDirectory() is not null, "Shared props missing.");
         PlayPreview.Write(variants, output);
 
         var app = new ContentVerificationApp();
         app.InitializeComponent();
-        CheckPetWindowPlacement();
+        CheckPetWindowPlacement(output);
         foreach (string? language in new[] { "en", "ru" })
         {
             var strings = new ResourceDictionary { Source = new Uri($"/Petty;component/Resources/Strings.{language}.xaml", UriKind.Relative) };
             app.Resources.MergedDictionaries.Add(strings);
+            CheckReactionStrings(strings, language == "ru");
+            CheckPocketDialogs(output, language);
             AdaptiveLayoutVerification.Check(variants, output, language!);
             CheckInteractionLayout(output, language!);
             CheckOnlineLayout(output, language!);
@@ -105,16 +107,15 @@ internal static partial class Program
             CheckHistoryVirtualization(output, language!);
             CheckTutorialLayout(variants, embedded, output, language!);
             var wizard = new CreationWizardWindow(variants, true, "Milo", null);
-            var species = (ComboBox)wizard.FindName("SpeciesSelector");
-            var breeds = (ComboBox)wizard.FindName("BreedSelector");
-            Require(species.Items.Count == 2, "Creator must expose two species.");
-            for (int s = 0; s < species.Items.Count; s++)
+            var advance = (Button)wizard.FindName("NextCoatButton");
+            var seen = new HashSet<string>();
+            foreach (string species in new[] { "cat", "dog" })
             {
-                species.SelectedIndex = s;
-                Require(breeds.Items.Count == 4, "Creator must expose four breeds per species.");
-                for (int b = 0; b < breeds.Items.Count; b++)
+                int breedCount = species == "cat" ? 11 : 13;
+                for (int b = 0; b < breedCount; b++)
                 {
-                    breeds.SelectedIndex = b;
+                    Require(wizard.SelectedVariant?.SpeciesId == species && seen.Add(wizard.SelectedVariant.BreedId), "Missing or repeated breed.");
+                    ((RadioButton)wizard.FindName("CoatSlot")).IsChecked = true;
                     Require(wizard.SelectedVariant?.IsDefault == true, "Creator selected a non-default coat.");
                     Require(wizard.SelectedSheet?.GetClip("idle").Frames.Count == 8, "Missing live preview frames.");
                     string breedId = wizard.SelectedVariant!.BreedId;
@@ -137,8 +138,13 @@ internal static partial class Program
                         next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     }
                     Require(wizard.SelectedVariant.AssetId == initialId, "Coat cycle did not wrap.");
+                    ((RadioButton)wizard.FindName("BreedSlot")).IsChecked = true;
+                    advance.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
+                ((RadioButton)wizard.FindName("SpeciesSlot")).IsChecked = true;
+                advance.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             }
+            Require(wizard.SelectedVariant?.SpeciesId == "cat", "Species cycle did not wrap.");
             wizard.Close();
             SpriteVariant existing = variants.First(v => !v.IsDefault);
             SpriteSheet existingSheet = SpriteSheetLoader.Load(existing.Directory, existing.AssetId);
@@ -167,12 +173,37 @@ internal static partial class Program
             }
         }
 
-        Console.WriteLine($"CONTENT VERIFIED: 40 mail atlases / 1440 mail frames, 40 runtime atlases, {frameCount} frozen/hit-tested frames, 8 unique silhouettes, 16 localized creator previews, coat cycling/wrapping, existing-coat recreation, localized tutorial and online windows, quota recovery and snapshot reads, deterministic PNGs.");
+        Console.WriteLine($"CONTENT VERIFIED: 120 mail atlases / 4320 mail frames, 120 runtime atlases, {frameCount} frozen/hit-tested frames, 24 unique silhouettes, 48 localized creator previews, coat cycling/wrapping, existing-coat recreation, localized tutorial and online windows, quota recovery and snapshot reads, deterministic PNGs.");
+    }
+
+    private static void CheckPocketDialogs(string output, string language)
+    {
+        var offline = new Petty.App.Views.Online.AccountWindow();
+        Render(offline, Path.Combine(output, $"offline-{language}.png"));
+        Require(!offline.SignInButton.IsEnabled && !offline.CredentialsPanel.IsEnabled &&
+            offline.StatusText.Text == Application.Current.FindResource("OnlineNotConfigured") as string,
+            "The unconfigured account screen must explain why credentials cannot be submitted.");
+        offline.Close();
+
+        var recovery = new PocketDialog(string.Format((string)Application.Current.FindResource("SavedAppearanceRecovery"), "unknown"), "Petty", true);
+        Render(recovery, Path.Combine(output, $"recovery-{language}.png"));
+        Require(recovery.Dismiss.IsDefault && !recovery.Accept.IsDefault && recovery.Accept.Visibility == Visibility.Visible,
+            "Replacing a missing appearance must require explicit confirmation.");
+        recovery.Close();
+#if DEBUG
+        var runtime = Petty.Core.Runtime.PetRuntime.CreateNew("Milo", PetTuning.Default, DateTimeOffset.UtcNow);
+        var debug = new DebugWindow(runtime, () => null, new Petty.Core.Diagnostics.DebugTuning(),
+            new Petty.App.DebugTuningStore(Path.Combine(output, "debug-preview.json")), _ => { }, () => true);
+        Render(debug, Path.Combine(output, $"debug-{language}.png"));
+        Require(debug.PocketStateValue.Text.Length > 0 && debug.PocketAreaValue.Text.Length > 0, "The developer panel did not render diagnostics.");
+        debug.Close();
+#endif
     }
 
     private static void Render(Window window, string path)
     {
-        var content = (FrameworkElement)window.Content;
+        window.ApplyTemplate();
+        var content = (FrameworkElement)VisualTreeHelper.GetChild(window, 0);
         double height = double.IsFinite(window.Height) ? window.Height : window.MaxHeight;
         content.Measure(new Size(window.Width, height));
         content.Arrange(new Rect(0, 0, window.Width, Math.Min(content.DesiredSize.Height, height)));

@@ -8,6 +8,7 @@ public partial class ConfirmNewPetWindow : Window
     {
         InitializeComponent();
         AdaptiveWindowLayout.Attach(this);
+        Loaded += (_, _) => CancelButton.Focus();
     }
 
     private void OnConfirm(object sender, RoutedEventArgs e) => DialogResult = true;

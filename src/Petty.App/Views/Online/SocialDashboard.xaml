@@ -4,370 +4,507 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     PreviewKeyDown="OnKeyDown"
-    Foreground="{DynamicResource CozyText}">
+    Foreground="{DynamicResource PocketText}">
     <UserControl.Resources>
         <ResourceDictionary Source="/Petty;component/Resources/OnlineControls.xaml" />
     </UserControl.Resources>
     <Grid>
-        <ScrollViewer
-            x:Name="DashboardScroll"
-            VerticalScrollBarVisibility="Auto"
-            HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="24,18">
-                <DockPanel Margin="0,0,0,12">
-                    <Button
-                        DockPanel.Dock="Right"
-                        Style="{StaticResource OnlineIconButton}"
-                        ToolTip="{DynamicResource OnlineLogout}"
-                        AutomationProperties.Name="{DynamicResource OnlineLogout}"
-                        Click="OnLogout">
-                        <ui:SymbolIcon Symbol="SignOut24" FontSize="20" />
-                    </Button>
-                    <TextBlock
-                        x:Name="UserLogin"
-                        FontSize="24"
-                        FontWeight="SemiBold"
-                        TextTrimming="CharacterEllipsis"
-                        TextWrapping="NoWrap"
-                        VerticalAlignment="Center"
-                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
-                </DockPanel>
+        <DockPanel
+            x:Name="Dashboard"
+            SizeChanged="OnDashboardSizeChanged"
+            Margin="0">
+            <Button
+                DockPanel.Dock="Bottom"
+                Content="{DynamicResource OnlineAddFriend}"
+                Style="{StaticResource PocketPrimaryButton}"
+                Margin="0,12,0,0"
+                Click="OnShowAdd" />
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                 <Button
-                    Content="{DynamicResource OnlineAddFriend}"
-                    HorizontalAlignment="Stretch"
-                    Margin="0,0,0,12"
-                    Click="OnShowAdd" />
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource PocketButton}"
+                    Click="OnLogout"
+                    Background="Transparent"
+                    BorderBrush="#574765"
+                    ToolTip="{DynamicResource OnlineLogout}"
+                    AutomationProperties.Name="{DynamicResource OnlineLogout}"
+                    Padding="6,3"
+                    FontSize="14"
+                    VerticalAlignment="Center">
+                    <Grid>
+                        <TextBlock x:Name="LogoutText" Text="{DynamicResource OnlineLogout}" />
+                        <ui:SymbolIcon
+                            x:Name="LogoutIcon"
+                            Symbol="SignOut24"
+                            FontSize="18"
+                            Visibility="Collapsed" />
+                    </Grid>
+                </Button>
+                <Image
+                    x:Name="ProfileArt"
+                    Width="46"
+                    Height="46"
+                    Margin="0,0,8,0"
+                    RenderOptions.BitmapScalingMode="NearestNeighbor" />
                 <TextBlock
-                    x:Name="LoadingText"
-                    Text="{DynamicResource OnlineWorking}"
-                    Foreground="{StaticResource CozyMuted}"
-                    Margin="4,0,0,6" />
-                <Expander
-                    Style="{StaticResource OnlineSection}"
-                    x:Name="FriendsSection"
-                    IsExpanded="True"
-                    Margin="0,5">
-                    <Expander.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{DynamicResource OnlineFriends}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding Items.Count, ElementName=FriendsList, StringFormat=' ({0})'}" Foreground="{StaticResource CozyMuted}" />
-                        </StackPanel>
-                    </Expander.Header>
-                    <StackPanel Margin="0,6,0,2">
-                        <ItemsControl x:Name="FriendsList">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
+                    x:Name="UserLogin"
+                    FontSize="17"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap"
+                    VerticalAlignment="Center"
+                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+            </DockPanel>
+            <Border Style="{StaticResource PocketScreen}" Padding="9,5">
+                <ScrollViewer
+                    x:Name="DashboardScroll"
+                    Style="{StaticResource PocketViewport}"
+                    VerticalScrollBarVisibility="Hidden"
+                    HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <Control x:Name="LoadingSpinner" Style="{StaticResource OnlineSpinner}" />
+                        <Expander
+                            Style="{StaticResource OnlineSection}"
+                            x:Name="FriendsSection"
+                            IsExpanded="True"
+                            Margin="0,5">
+                            <Expander.Header>
+                                <DockPanel>
                                     <Border
-                                        CornerRadius="24"
-                                        Background="{StaticResource CozySurface}"
-                                        Margin="0,3"
-                                        Padding="14,0,6,0"
-                                        Height="48">
-                                        <DockPanel>
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                                <Button
-                                                    Style="{StaticResource OnlineIconButton}"
-                                                    ToolTip="{DynamicResource OnlineConversation}"
-                                                    AutomationProperties.Name="{DynamicResource OnlineConversation}"
-                                                    Tag="{Binding}"
-                                                    Click="OnHistory">
-                                                    <ui:SymbolIcon
-                                                        Symbol="History24"
-                                                        FontSize="18"
-                                                        IsHitTestVisible="False" />
-                                                </Button>
-                                                <Button
-                                                    Style="{StaticResource OnlineIconButton}"
-                                                    ToolTip="{DynamicResource OnlineBlock}"
-                                                    AutomationProperties.Name="{DynamicResource OnlineBlock}"
-                                                    Tag="{Binding}"
-                                                    Click="OnBlock">
-                                                    <ui:SymbolIcon
-                                                        Symbol="Prohibited24"
-                                                        FontSize="18"
-                                                        IsHitTestVisible="False" />
-                                                </Button>
-                                                <Button
-                                                    Style="{StaticResource OnlineIconButton}"
-                                                    ToolTip="{DynamicResource OnlineRemove}"
-                                                    AutomationProperties.Name="{DynamicResource OnlineRemove}"
-                                                    Tag="{Binding}"
-                                                    Click="OnRemove">
-                                                    <ui:SymbolIcon
-                                                        Symbol="Dismiss24"
-                                                        FontSize="18"
-                                                        IsHitTestVisible="False" />
-                                                </Button>
-                                            </StackPanel>
-                                            <TextBlock
-                                                Text="{Binding Login}"
-                                                ToolTip="{Binding Login}"
-                                                TextTrimming="CharacterEllipsis"
-                                                TextWrapping="NoWrap"
-                                                VerticalAlignment="Center" />
-                                        </DockPanel>
+                                        DockPanel.Dock="Right"
+                                        CornerRadius="5"
+                                        Background="#E7DBF0"
+                                        Padding="6,2"
+                                        Margin="4,0">
+                                        <TextBlock Text="{Binding Items.Count, ElementName=FriendsList}" />
                                     </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock
-                            Text="{DynamicResource OnlineEmpty}"
-                            Foreground="{StaticResource CozyMuted}"
-                            Margin="12,4">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Items.Count, ElementName=FriendsList}" Value="0">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                </Expander>
-                <Expander
-                    Style="{StaticResource OnlineSection}"
-                    x:Name="IncomingSection"
-                    IsExpanded="False"
-                    Margin="0,5">
-                    <Expander.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{DynamicResource OnlineIncomingRequests}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding Items.Count, ElementName=IncomingList, StringFormat=' ({0})'}" Foreground="{StaticResource CozyMuted}" />
-                        </StackPanel>
-                    </Expander.Header>
-                    <StackPanel Margin="0,6,0,2">
-                        <ItemsControl x:Name="IncomingList">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
+                                    <TextBlock Text="{DynamicResource OnlineFriends}" FontWeight="Normal" />
+                                </DockPanel>
+                            </Expander.Header>
+                            <StackPanel Margin="0,6,0,2">
+                                <ItemsControl x:Name="FriendsList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border
+                                                CornerRadius="24"
+                                                Background="{StaticResource PocketSurface}"
+                                                Margin="0,3"
+                                                Padding="0,3"
+                                                MinHeight="48">
+                                                <DockPanel SizeChanged="OnRowSizeChanged">
+                                                    <StackPanel
+                                                        DockPanel.Dock="Right"
+                                                        HorizontalAlignment="Right"
+                                                        Orientation="Horizontal">
+                                                        <Button
+                                                            Content="{DynamicResource PocketHistory}"
+                                                            Style="{StaticResource PocketButton}"
+                                                            Padding="5,3"
+                                                            FontSize="14"
+                                                            Tag="{Binding}"
+                                                            Click="OnHistory" />
+                                                        <Button
+                                                            Style="{StaticResource OnlineIconButton}"
+                                                            ToolTip="{DynamicResource OnlineBlock}"
+                                                            AutomationProperties.Name="{DynamicResource OnlineBlock}"
+                                                            Tag="{Binding}"
+                                                            Click="OnBlock">
+                                                            <ui:SymbolIcon
+                                                                Foreground="#74364C"
+                                                                Symbol="Prohibited24"
+                                                                FontSize="18"
+                                                                IsHitTestVisible="False" />
+                                                        </Button>
+                                                        <Button
+                                                            Style="{StaticResource OnlineIconButton}"
+                                                            ToolTip="{DynamicResource OnlineRemove}"
+                                                            AutomationProperties.Name="{DynamicResource OnlineRemove}"
+                                                            Tag="{Binding}"
+                                                            Click="OnRemove">
+                                                            <ui:SymbolIcon
+                                                                Symbol="Delete24"
+                                                                Foreground="#74364C"
+                                                                FontSize="18" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <Image
+                                                            Width="40"
+                                                            Height="40"
+                                                            Margin="0,0,5,0"
+                                                            Source="{Binding Portrait}"
+                                                            RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock
+                                                                Text="{Binding Login}"
+                                                                ToolTip="{Binding Login}"
+                                                                TextTrimming="CharacterEllipsis"
+                                                                TextWrapping="NoWrap" />
+                                                            <TextBlock
+                                                                Text="{Binding Breed}"
+                                                                FontFamily="Segoe UI"
+                                                                FontSize="12"
+                                                                TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock
+                                    Text="{DynamicResource OnlineEmpty}"
+                                    Foreground="{StaticResource PocketMuted}"
+                                    Margin="12,4">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, ElementName=FriendsList}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Expander>
+                        <Expander
+                            Style="{StaticResource OnlineSection}"
+                            x:Name="IncomingSection"
+                            IsExpanded="False"
+                            Margin="0,5">
+                            <Expander.Header>
+                                <DockPanel>
                                     <Border
-                                        CornerRadius="24"
-                                        Background="{StaticResource CozySurface}"
-                                        Margin="0,3"
-                                        Padding="14,0,6,0"
-                                        Height="48">
-                                        <DockPanel>
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                                <Button
-                                                    Style="{StaticResource OnlineIconButton}"
-                                                    ToolTip="{DynamicResource OnlineAccept}"
-                                                    AutomationProperties.Name="{DynamicResource OnlineAccept}"
-                                                    Tag="{Binding}"
-                                                    Click="OnAccept">
-                                                    <ui:SymbolIcon
-                                                        Symbol="Checkmark24"
-                                                        FontSize="18"
-                                                        IsHitTestVisible="False" />
-                                                </Button>
-                                                <Button
-                                                    Style="{StaticResource OnlineIconButton}"
-                                                    ToolTip="{DynamicResource OnlineDecline}"
-                                                    AutomationProperties.Name="{DynamicResource OnlineDecline}"
-                                                    Tag="{Binding}"
-                                                    Click="OnDecline">
-                                                    <ui:SymbolIcon
-                                                        Symbol="Dismiss24"
-                                                        FontSize="18"
-                                                        IsHitTestVisible="False" />
-                                                </Button>
-                                            </StackPanel>
-                                            <TextBlock
-                                                Text="{Binding Login}"
-                                                ToolTip="{Binding Login}"
-                                                TextTrimming="CharacterEllipsis"
-                                                TextWrapping="NoWrap"
-                                                VerticalAlignment="Center" />
-                                        </DockPanel>
+                                        DockPanel.Dock="Right"
+                                        CornerRadius="5"
+                                        Background="#E7DBF0"
+                                        Padding="6,2"
+                                        Margin="4,0">
+                                        <TextBlock Text="{Binding Items.Count, ElementName=IncomingList}" />
                                     </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock
-                            Text="{DynamicResource OnlineEmpty}"
-                            Foreground="{StaticResource CozyMuted}"
-                            Margin="12,4">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Items.Count, ElementName=IncomingList}" Value="0">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                </Expander>
-                <Expander
-                    Style="{StaticResource OnlineSection}"
-                    x:Name="OutgoingSection"
-                    IsExpanded="False"
-                    Margin="0,5">
-                    <Expander.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{DynamicResource OnlineOutgoingRequests}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding Items.Count, ElementName=OutgoingList, StringFormat=' ({0})'}" Foreground="{StaticResource CozyMuted}" />
-                        </StackPanel>
-                    </Expander.Header>
-                    <StackPanel Margin="0,6,0,2">
-                        <ItemsControl x:Name="OutgoingList">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
+                                    <TextBlock Text="{DynamicResource OnlineIncomingRequests}" FontWeight="Normal" />
+                                </DockPanel>
+                            </Expander.Header>
+                            <StackPanel Margin="0,6,0,2">
+                                <ItemsControl x:Name="IncomingList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border
+                                                CornerRadius="24"
+                                                Background="{StaticResource PocketSurface}"
+                                                Margin="0,3"
+                                                Padding="0,3"
+                                                MinHeight="48">
+                                                <DockPanel SizeChanged="OnRowSizeChanged">
+                                                    <StackPanel
+                                                        DockPanel.Dock="Right"
+                                                        HorizontalAlignment="Right"
+                                                        Orientation="Horizontal">
+                                                        <Button
+                                                            Style="{StaticResource OnlineIconButton}"
+                                                            ToolTip="{DynamicResource OnlineAccept}"
+                                                            AutomationProperties.Name="{DynamicResource OnlineAccept}"
+                                                            Tag="{Binding}"
+                                                            Click="OnAccept">
+                                                            <Image
+                                                                Width="18"
+                                                                Height="18"
+                                                                Source="/Petty;component/Resources/Icons/check.png"
+                                                                RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                        </Button>
+                                                        <Button
+                                                            Style="{StaticResource OnlineIconButton}"
+                                                            ToolTip="{DynamicResource OnlineDecline}"
+                                                            AutomationProperties.Name="{DynamicResource OnlineDecline}"
+                                                            Tag="{Binding}"
+                                                            Click="OnDecline">
+                                                            <Image
+                                                                Width="18"
+                                                                Height="18"
+                                                                Source="/Petty;component/Resources/Icons/cross.png"
+                                                                RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <Image
+                                                            Width="40"
+                                                            Height="40"
+                                                            Margin="0,0,5,0"
+                                                            Source="{Binding Portrait}"
+                                                            RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock
+                                                                Text="{Binding Login}"
+                                                                ToolTip="{Binding Login}"
+                                                                TextTrimming="CharacterEllipsis"
+                                                                TextWrapping="NoWrap" />
+                                                            <TextBlock
+                                                                Text="{Binding Breed}"
+                                                                FontFamily="Segoe UI"
+                                                                FontSize="12"
+                                                                TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock
+                                    Text="{DynamicResource OnlineEmpty}"
+                                    Foreground="{StaticResource PocketMuted}"
+                                    Margin="12,4">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, ElementName=IncomingList}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Expander>
+                        <Expander
+                            Style="{StaticResource OnlineSection}"
+                            x:Name="OutgoingSection"
+                            IsExpanded="False"
+                            Margin="0,5">
+                            <Expander.Header>
+                                <DockPanel>
                                     <Border
-                                        CornerRadius="24"
-                                        Background="{StaticResource CozySurface}"
-                                        Margin="0,3"
-                                        Padding="14,0,6,0"
-                                        Height="48">
-                                        <DockPanel>
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                                <Button
-                                                    Style="{StaticResource OnlineIconButton}"
-                                                    ToolTip="{DynamicResource OnlineCancelRequest}"
-                                                    AutomationProperties.Name="{DynamicResource OnlineCancelRequest}"
-                                                    Tag="{Binding}"
-                                                    Click="OnCancel">
-                                                    <ui:SymbolIcon
-                                                        Symbol="Dismiss24"
-                                                        FontSize="18"
-                                                        IsHitTestVisible="False" />
-                                                </Button>
-                                            </StackPanel>
-                                            <TextBlock
-                                                Text="{Binding Login}"
-                                                ToolTip="{Binding Login}"
-                                                TextTrimming="CharacterEllipsis"
-                                                TextWrapping="NoWrap"
-                                                VerticalAlignment="Center" />
-                                        </DockPanel>
+                                        DockPanel.Dock="Right"
+                                        CornerRadius="5"
+                                        Background="#E7DBF0"
+                                        Padding="6,2"
+                                        Margin="4,0">
+                                        <TextBlock Text="{Binding Items.Count, ElementName=OutgoingList}" />
                                     </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock
-                            Text="{DynamicResource OnlineEmpty}"
-                            Foreground="{StaticResource CozyMuted}"
-                            Margin="12,4">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Items.Count, ElementName=OutgoingList}" Value="0">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                </Expander>
-                <Expander
-                    Style="{StaticResource OnlineSection}"
-                    x:Name="BlockedSection"
-                    IsExpanded="False"
-                    Margin="0,5">
-                    <Expander.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{DynamicResource OnlineBlockedUsers}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding Items.Count, ElementName=BlockedList, StringFormat=' ({0})'}" Foreground="{StaticResource CozyMuted}" />
-                        </StackPanel>
-                    </Expander.Header>
-                    <StackPanel Margin="0,6,0,2">
-                        <ItemsControl x:Name="BlockedList">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
+                                    <TextBlock Text="{DynamicResource OnlineOutgoingRequests}" FontWeight="Normal" />
+                                </DockPanel>
+                            </Expander.Header>
+                            <StackPanel Margin="0,6,0,2">
+                                <ItemsControl x:Name="OutgoingList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border
+                                                CornerRadius="24"
+                                                Background="{StaticResource PocketSurface}"
+                                                Margin="0,3"
+                                                Padding="0,3"
+                                                MinHeight="48">
+                                                <DockPanel SizeChanged="OnRowSizeChanged">
+                                                    <StackPanel
+                                                        DockPanel.Dock="Right"
+                                                        HorizontalAlignment="Right"
+                                                        Orientation="Horizontal">
+                                                        <Button
+                                                            Style="{StaticResource OnlineIconButton}"
+                                                            ToolTip="{DynamicResource OnlineCancelRequest}"
+                                                            AutomationProperties.Name="{DynamicResource OnlineCancelRequest}"
+                                                            Tag="{Binding}"
+                                                            Click="OnCancel">
+                                                            <Image
+                                                                Width="18"
+                                                                Height="18"
+                                                                Source="/Petty;component/Resources/Icons/cross.png"
+                                                                RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <Image
+                                                            Width="40"
+                                                            Height="40"
+                                                            Margin="0,0,5,0"
+                                                            Source="{Binding Portrait}"
+                                                            RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock
+                                                                Text="{Binding Login}"
+                                                                ToolTip="{Binding Login}"
+                                                                TextTrimming="CharacterEllipsis"
+                                                                TextWrapping="NoWrap" />
+                                                            <TextBlock
+                                                                Text="{Binding Breed}"
+                                                                FontFamily="Segoe UI"
+                                                                FontSize="12"
+                                                                TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock
+                                    Text="{DynamicResource OnlineEmpty}"
+                                    Foreground="{StaticResource PocketMuted}"
+                                    Margin="12,4">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, ElementName=OutgoingList}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Expander>
+                        <Expander
+                            Style="{StaticResource OnlineSection}"
+                            x:Name="BlockedSection"
+                            IsExpanded="False"
+                            Margin="0,5">
+                            <Expander.Header>
+                                <DockPanel>
                                     <Border
-                                        CornerRadius="24"
-                                        Background="{StaticResource CozySurface}"
-                                        Margin="0,3"
-                                        Padding="14,0,6,0"
-                                        Height="48">
-                                        <DockPanel>
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                                <Button
-                                                    Style="{StaticResource OnlineIconButton}"
-                                                    ToolTip="{DynamicResource OnlineUnblock}"
-                                                    AutomationProperties.Name="{DynamicResource OnlineUnblock}"
-                                                    Tag="{Binding}"
-                                                    Click="OnUnblock">
-                                                    <ui:SymbolIcon
-                                                        Symbol="LockOpen24"
-                                                        FontSize="18"
-                                                        IsHitTestVisible="False" />
-                                                </Button>
-                                            </StackPanel>
-                                            <TextBlock
-                                                Text="{Binding Login}"
-                                                ToolTip="{Binding Login}"
-                                                TextTrimming="CharacterEllipsis"
-                                                TextWrapping="NoWrap"
-                                                VerticalAlignment="Center" />
-                                        </DockPanel>
+                                        DockPanel.Dock="Right"
+                                        CornerRadius="5"
+                                        Background="#E7DBF0"
+                                        Padding="6,2"
+                                        Margin="4,0">
+                                        <TextBlock Text="{Binding Items.Count, ElementName=BlockedList}" />
                                     </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock
-                            Text="{DynamicResource OnlineEmpty}"
-                            Foreground="{StaticResource CozyMuted}"
-                            Margin="12,4">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Items.Count, ElementName=BlockedList}" Value="0">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
+                                    <TextBlock Text="{DynamicResource OnlineBlockedUsers}" FontWeight="Normal" />
+                                </DockPanel>
+                            </Expander.Header>
+                            <StackPanel Margin="0,6,0,2">
+                                <ItemsControl x:Name="BlockedList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border
+                                                CornerRadius="24"
+                                                Background="{StaticResource PocketSurface}"
+                                                Margin="0,3"
+                                                Padding="0,3"
+                                                MinHeight="48">
+                                                <DockPanel SizeChanged="OnRowSizeChanged">
+                                                    <StackPanel
+                                                        DockPanel.Dock="Right"
+                                                        HorizontalAlignment="Right"
+                                                        Orientation="Horizontal">
+                                                        <Button
+                                                            Style="{StaticResource OnlineIconButton}"
+                                                            ToolTip="{DynamicResource OnlineUnblock}"
+                                                            AutomationProperties.Name="{DynamicResource OnlineUnblock}"
+                                                            Tag="{Binding}"
+                                                            Click="OnUnblock">
+                                                            <ui:SymbolIcon
+                                                                Symbol="LockOpen24"
+                                                                FontSize="18"
+                                                                IsHitTestVisible="False" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <Image
+                                                            Width="40"
+                                                            Height="40"
+                                                            Margin="0,0,5,0"
+                                                            Source="{Binding Portrait}"
+                                                            RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock
+                                                                Text="{Binding Login}"
+                                                                ToolTip="{Binding Login}"
+                                                                TextTrimming="CharacterEllipsis"
+                                                                TextWrapping="NoWrap" />
+                                                            <TextBlock
+                                                                Text="{Binding Breed}"
+                                                                FontFamily="Segoe UI"
+                                                                FontSize="12"
+                                                                TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock
+                                    Text="{DynamicResource OnlineEmpty}"
+                                    Foreground="{StaticResource PocketMuted}"
+                                    Margin="12,4">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Items.Count, ElementName=BlockedList}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
-                </Expander>
-            </StackPanel>
-        </ScrollViewer>
+                </ScrollViewer>
+            </Border>
+        </DockPanel>
         <Grid
             x:Name="Modal"
             Visibility="Collapsed"
             Background="#66000000"
             KeyboardNavigation.TabNavigation="Cycle">
             <Border
-                Margin="28"
-                Padding="18"
+                Margin="14"
+                Padding="12"
                 CornerRadius="14"
-                Background="{StaticResource CozyBackground}"
-                BorderBrush="{StaticResource CozyEdge}"
+                Background="{StaticResource PocketBackground}"
+                BorderBrush="{StaticResource PocketEdge}"
                 BorderThickness="1"
                 VerticalAlignment="Center">
-                <StackPanel>
-                    <Button
-                        HorizontalAlignment="Right"
-                        Style="{StaticResource OnlineIconButton}"
-                        ToolTip="{DynamicResource OnlineClose}"
-                        AutomationProperties.Name="{DynamicResource OnlineClose}"
-                        Click="OnCloseModal">
-                        <ui:SymbolIcon Symbol="Dismiss24" FontSize="18" />
-                    </Button>
-                    <StackPanel x:Name="AddForm">
-                        <TextBox
-                            x:Name="FriendLogin"
-                            MaxLength="32"
-                            ToolTip="{DynamicResource OnlineExactLogin}"
-                            AutomationProperties.Name="{DynamicResource OnlineExactLogin}" />
+                <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
                         <Button
-                            x:Name="AddButton"
-                            Content="{DynamicResource OnlineAdd}"
-                            Click="OnAdd" />
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource OnlineIconButton}"
+                            ToolTip="{DynamicResource OnlineClose}"
+                            AutomationProperties.Name="{DynamicResource OnlineClose}"
+                            Click="OnCloseModal">
+                            <Image
+                                Width="18"
+                                Height="18"
+                                Source="/Petty;component/Resources/Icons/cross.png"
+                                RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                        </Button>
+                        <StackPanel x:Name="AddForm">
+                            <TextBlock
+                                FontSize="20"
+                                Text="{DynamicResource OnlineAddFriend}"
+                                Margin="0,0,0,12" />
+                            <Label Content="{DynamicResource OnlineExactLogin}" Target="{Binding ElementName=FriendLogin}" />
+                            <TextBox
+                                x:Name="FriendLogin"
+                                MaxLength="32"
+                                ToolTip="{DynamicResource OnlineExactLogin}"
+                                AutomationProperties.Name="{DynamicResource OnlineExactLogin}" />
+                            <Button
+                                x:Name="AddButton"
+                                Content="{DynamicResource OnlineAdd}"
+                                Click="OnAdd"
+                                Style="{StaticResource PocketPrimaryButton}" />
+                            <Button Content="{DynamicResource OnlineCancel}" Click="OnCloseModal" />
+                        </StackPanel>
+                        <StackPanel x:Name="ConfirmationForm" Visibility="Collapsed">
+                            <TextBlock x:Name="ConfirmationText" Margin="0,4,0,12" />
+                            <Button
+                                x:Name="ConfirmButton"
+                                Style="{StaticResource PocketDanger}"
+                                Click="OnConfirm" />
+                            <Button
+                                x:Name="CancelConfirmation"
+                                Content="{DynamicResource OnlineCancel}"
+                                Click="OnCloseModal" />
+                        </StackPanel>
                     </StackPanel>
-                    <StackPanel x:Name="ConfirmationForm" Visibility="Collapsed">
-                        <TextBlock x:Name="ConfirmationText" Margin="0,4,0,12" />
-                        <Button x:Name="ConfirmButton" Click="OnConfirm" />
-                        <Button Content="{DynamicResource OnlineCancel}" Click="OnCloseModal" />
-                    </StackPanel>
-                </StackPanel>
+                </ScrollViewer>
             </Border>
         </Grid>
     </Grid>

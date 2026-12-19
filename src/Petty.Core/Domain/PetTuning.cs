@@ -56,6 +56,9 @@ public sealed class PetTuning
     public TimeSpan SeekTimeout { get; init; } = TimeSpan.FromSeconds(120);
     public double RunChance { get; init; } = 0.65;
     public double SleepChance { get; init; } = 1.0;
+    internal static readonly TimeSpan FirstInitiativeDelay = TimeSpan.FromSeconds(45);
+    internal static readonly TimeSpan InitiativeCooldown = TimeSpan.FromMinutes(8);
+    internal const double PlayInvitationHappiness = 90;
 
     // Runtime.
     public TimeSpan TickInterval { get; init; } = TimeSpan.FromMilliseconds(200);

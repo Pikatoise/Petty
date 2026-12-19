@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Petty.App.Desktop;
@@ -40,6 +41,7 @@ public sealed class PetSession : IDisposable
     private readonly DispatcherTimer _simulationTimer;
     private readonly DispatcherTimer _hoverTimer;
     private InteractionMenuWindow? _menu;
+    private ActionRewardWindow? _reward;
     private int _menuAnchorX;
     private TimeSpan _sceneStarted;
     private TimeSpan _sceneDuration;
@@ -85,9 +87,10 @@ public sealed class PetSession : IDisposable
         ArgumentNullException.ThrowIfNull(displays);
         _log = log ?? throw new ArgumentNullException(nameof(log));
         _surface = new DesktopSurfaceController(displays, window.PhysicalWidth, log);
+        bool isDog = sheet.Metadata.SpeciesId == "dog";
         _props = new PetPropsController(bowl, ball, hand, _surface, window.PhysicalWidth,
             sheet.Metadata.PlayContactX ?? 58, sheet.Metadata.PlayContactY ?? 45, sheet.GroundRow,
-            sheet.Metadata.SpeciesId == "dog" ? 50 : 54);
+            eatMouthX: isDog ? 50 : 54, sleepHeadX: isDog ? 42 : 46);
         _bowlDisplay = new BowlDisplay(bowl, _surface, assetDirectory, window.Attachment.Mode, log);
         _bowlDropDuration = tuning.Sanitized().BowlDropDuration;
 
@@ -183,10 +186,14 @@ public sealed class PetSession : IDisposable
         _started = true;
 
         _runtime.Behavior.Transitioned += OnBehaviorTransition;
+        _runtime.RewardEarned += OnRewardEarned;
+        _runtime.Initiative += OnInitiative;
+        _runtime.BondDayChanged += OnBondDayChanged;
 
         _surface.Load();
         UpdateSpriteScale();
         _props.ApplyBowlPosition(_runtime.Snapshot.Placement);
+        ApplyBowlLayer();
 
         _menu = new InteractionMenuWindow(_log);
         _menu.SetLetterEnabled(_letterAvailable);
@@ -224,6 +231,7 @@ public sealed class PetSession : IDisposable
         }
 
         _exitRequested = true;
+        _reward?.Hide();
         _bowlDisplay.Stop();
         TimeSpan exitAt = Timestamp();
         _exitStarted = _clock.Read(exitAt);
@@ -250,6 +258,9 @@ public sealed class PetSession : IDisposable
 
         HideInteractionMenu();
         _menu?.Attach(_window.Attachment.Mode, _window.Handle);
+        _reward?.Hide();
+        _reward?.Attach(_window.Attachment.Mode);
+        ApplyBowlLayer();
         ApplySurfaceChange(_surface.Poll());
     }
 
@@ -274,6 +285,10 @@ public sealed class PetSession : IDisposable
         _hoverTimer.Tick -= OnPointerChanged;
 
         _runtime.Behavior.Transitioned -= OnBehaviorTransition;
+        _runtime.RewardEarned -= OnRewardEarned;
+        _runtime.Initiative -= OnInitiative;
+        _runtime.BondDayChanged -= OnBondDayChanged;
+        _reward?.Close();
         _window.PetClicked -= OnPetClicked;
         _window.PointerChanged -= OnPointerChanged;
         _window.GeometryChanged -= OnWindowGeometryChanged;
@@ -357,6 +372,10 @@ public sealed class PetSession : IDisposable
         }
 
         UpdateScene();
+        if (_reward?.IsVisible == true)
+        {
+            _reward.Place(realElapsed, _window, _surface.PrimaryDisplay?.Bounds);
+        }
 
         if (_menu?.IsVisible == true)
         {
@@ -373,7 +392,7 @@ public sealed class PetSession : IDisposable
     /// </summary>
     private void SyncFrameInterval()
     {
-        bool busy = _runtime.Behavior.State is PetActivity.Playing or PetActivity.Petting || _motion.IsMoving || _surface.IsFloorMoving || _props.IsBowlMoving || _menu?.IsVisible == true;
+        bool busy = _runtime.Behavior.State is PetActivity.Playing or PetActivity.Petting || _motion.IsMoving || _surface.IsFloorMoving || _props.IsBowlMoving || _menu?.IsVisible == true || _reward?.IsVisible == true;
         double fps = _animation.CurrentClip?.FramesPerSecond ?? 0;
 #if DEBUG
         fps *= _debugTimeScale;
@@ -471,12 +490,20 @@ public sealed class PetSession : IDisposable
         _log.Info($"Behaviour {transition.From} -> {transition.To} ({transition.Reason}).");
 
         _bowl.SetDraggingEnabled(transition.To is not (PetActivity.Eating or PetActivity.Exiting));
+        if (transition.From == PetActivity.Eating || transition.To == PetActivity.Eating)
+        {
+            ApplyBowlLayer();
+        }
         if (transition.To is PetActivity.Eating)
         {
             _props.ApplyBowlPosition(_runtime.Snapshot.Placement);
         }
 
-        _animation.Play(PetAnimationMap.ClipFor(transition.To));
+        bool pettingWhileAsleep = transition is { From: PetActivity.Sleeping, To: PetActivity.Petting };
+        if (!pettingWhileAsleep)
+        {
+            _animation.Play(PetAnimationMap.ClipFor(transition.To));
+        }
         _menu?.SetPlayEnabled(_runtime.Behavior.CanPlay);
         if (transition.To is PetActivity.Playing or PetActivity.Petting or PetActivity.Eating or PetActivity.Exiting)
         {
@@ -519,15 +546,23 @@ public sealed class PetSession : IDisposable
                 _sceneStarted = SimulationTime(Timestamp());
                 _sceneDuration = _runtime.Behavior.InteractionDuration;
                 _sceneOrigin = _motion.X;
-                _sceneDirection = _motion.X < (WalkArea.Left + WalkArea.Right) / 2 ? 1 : -1;
-                _window.SetFacing(_sceneDirection < 0);
+                if (pettingWhileAsleep)
+                {
+                    _sceneDirection = _motion.Facing;
+                }
+                else
+                {
+                    _sceneDirection = _motion.X < (WalkArea.Left + WalkArea.Right) / 2 ? 1 : -1;
+                    _window.SetFacing(_sceneDirection < 0);
+                }
+
                 if (transition.To is PetActivity.Playing)
                 {
                     _props.ShowBall();
                 }
                 else
                 {
-                    _props.ShowHand();
+                    _props.ShowHand(_window.Handle);
                 }
 
                 UpdateScene();
@@ -565,6 +600,54 @@ public sealed class PetSession : IDisposable
             HasEntered = true;
             EnteringCompleted?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    private void ApplyBowlLayer()
+    {
+        if (_runtime.Behavior.State == PetActivity.Eating)
+        {
+            DesktopWindowService.PlaceBehind(_bowl.Handle, _window.Handle);
+        }
+        else
+        {
+            DesktopWindowService.PlaceAbove(_bowl.Handle, _window.Handle);
+        }
+    }
+
+    private void OnRewardEarned(object? sender, ActionReward reward)
+    {
+        string key = reward.Activity == PetActivity.Eating ? "RewardSatiety" : "RewardHappiness";
+        string amount = reward.Amount.ToString(reward.Amount < 0.1 ? "0.##" : "0.#", CultureInfo.CurrentCulture);
+        if (reward.Amount < 0.005)
+        {
+            amount = "<" + 0.01.ToString(CultureInfo.CurrentCulture);
+        }
+        bool meal = reward.Activity == PetActivity.Eating;
+        ShowReaction(string.Format(CultureInfo.CurrentCulture, Localization.Text(key), amount),
+            meal ? "RewardFood" : "RewardHeart", amount,
+            (meal ? _runtime.Needs.Satiety : _runtime.Needs.Happiness) >= Needs.Maximum);
+    }
+
+    private void OnBondDayChanged(object? sender, EventArgs e) => StateChanged?.Invoke(this, "bond-day");
+
+    private void OnInitiative(object? sender, PetInitiative initiative)
+    {
+        if (_menu?.IsVisible != true)
+        {
+            ShowReaction(Localization.Text("Initiative" + initiative));
+        }
+    }
+
+    private void ShowReaction(string caption, string? icon = null, string? amount = null, bool full = false)
+    {
+        if (_reward is null)
+        {
+            _reward = new ActionRewardWindow(_log);
+            _reward.Attach(_window.Attachment.Mode);
+        }
+
+        _reward.Start(caption, _clock.Read(Timestamp()), _window, _surface.PrimaryDisplay?.Bounds, icon, amount, full);
+        SyncFrameInterval();
     }
 
     private void OnFrameChanged(object? sender, EventArgs e)
@@ -685,7 +768,7 @@ public sealed class PetSession : IDisposable
         double bottom = Math.Min(work.Bottom, WalkArea.FloorY);
         var usable = new ScreenRect(left, top, Math.Max(1, right - left), Math.Max(1, bottom - top));
         double dpi = _window.DpiScale;
-        double menuScale = InteractionMenuPlacement.ScaleForDisplay(SpriteDisplayScale.ForDisplay(display.Bounds), dpi);
+        double menuScale = AdaptiveWindowLayout.UiScale * InteractionMenuPlacement.ScaleForDisplay(SpriteDisplayScale.ForDisplay(display.Bounds), dpi);
         _menu.Place(InteractionMenuPlacement.Place(usable, x, y,
             _menu.ContentWidth * dpi * menuScale, InteractionMenuWindow.MenuHeight * dpi * menuScale));
     }
@@ -736,7 +819,6 @@ public sealed class PetSession : IDisposable
         }
 
         double elapsed = (SimulationTime(Timestamp()) - _sceneStarted).TotalSeconds;
-        double progress = elapsed / Math.Max(0.001, _sceneDuration.TotalSeconds);
         if (activity is PetActivity.Playing)
         {
             if (_animation.CurrentClip is not { } clip)
@@ -751,7 +833,9 @@ public sealed class PetSession : IDisposable
         }
         else
         {
-            _props.UpdateScene(activity, _motion.X, _sceneDirection, progress);
+            double progress = elapsed / Math.Max(0.001, _sceneDuration.TotalSeconds);
+            bool sleeping = string.Equals(_animation.CurrentClip?.Name, PetAnimationMap.Sleep, StringComparison.OrdinalIgnoreCase);
+            _props.UpdateHand(_motion.X, _sceneDirection, progress, sleeping);
         }
     }
 

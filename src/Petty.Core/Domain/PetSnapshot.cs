@@ -21,6 +21,11 @@ public sealed class PetSnapshot
 
     public double Happiness { get; set; } = Needs.Maximum;
 
+    public PetBond Bond
+    {
+        get; set;
+    }
+
     public double BowlFood
     {
         get; set;
@@ -74,6 +79,7 @@ public sealed class PetSnapshot
 
             Satiety = NeedClamp(Satiety),
             Happiness = NeedClamp(Happiness),
+            Bond = Bond.Normalized(),
             BowlFood = double.IsNaN(BowlFood) ?
                 0 : Math.Clamp(BowlFood, 0, tuning.BowlCapacity),
 

@@ -14,7 +14,7 @@ internal sealed class ContentVerificationApp : Petty.App.App
 
     public new void InitializeComponent() => Resources.MergedDictionaries.Add(new ResourceDictionary
     {
-        Source = new Uri("/Petty;component/Resources/CozyHome.xaml", UriKind.Relative)
+        Source = new Uri("/Petty;component/Resources/Pocket.xaml", UriKind.Relative)
     });
 
     // A dispatcher pump must not run the real application's startup or touch owner data.
@@ -34,7 +34,8 @@ internal static partial class Program
             var window = new TutorialWindow(variants, assets, firstRun);
             try
             {
-                var content = (FrameworkElement)window.Content;
+                window.ApplyTemplate();
+                var content = (FrameworkElement)VisualTreeHelper.GetChild(window, 0);
                 var frame = (Frame)window.FindName("PageFrame");
                 var navigation = (Grid)window.FindName("NavigationPanel");
                 var header = (FrameworkElement)((TextBlock)window.FindName("PagePosition")).Parent;
@@ -44,7 +45,7 @@ internal static partial class Program
                 var pages = new Page[4];
                 Rect? footerBounds = null;
                 Rect? headerBounds = null;
-                Require(window.Width == 520 && window.Height == 540, "Tutorial must keep its compact fixed window size.");
+                Require(window.Width == 351 && Math.Abs(window.Height - 411.75) < 0.01, "Tutorial must keep its compact fixed window size.");
                 Require(!previous.IsEnabled, "First tutorial page must disable Back.");
                 ArrangeTutorial(window);
                 frame.ApplyTemplate();
@@ -57,6 +58,13 @@ internal static partial class Program
                         "Each tutorial step must navigate to its own Page.");
                     Require(((TextBlock)page.FindName("PageHeading")).Text == Application.Current.FindResource($"TutorialHeading{index + 1}") as string,
                         "Tutorial page has missing or incorrect localized heading.");
+                    if (index == 2)
+                    {
+                        Require(page.FindName("BondExplanation") is TextBlock { Text: { Length: > 0 } } bond &&
+                            bond.Text == Application.Current.FindResource("TutorialBond") as string,
+                            "The interaction tutorial must explain the bond rules in the selected language.");
+                    }
+
                     Require(skip.Visibility == (index == 3 ? Visibility.Collapsed : Visibility.Visible),
                         "Skip must be available before the last page and hidden on the last page.");
                     MethodInfo render = page.GetType().GetMethod("RenderScene", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -86,7 +94,7 @@ internal static partial class Program
                         Require(previous.IsEnabled, "Back must be available after the first page.");
                     }
                 }
-                Require(((TextBlock)next.Content).Text == Application.Current.FindResource(firstRun ? "CreatePet" : "TutorialClose") as string,
+                Require(((TextBlock)next.Content).Text == Application.Current.FindResource(firstRun ? "PocketAdopt" : "TutorialClose") as string,
                     "Tutorial completion must reflect first-run versus replay mode.");
                 bool requested = false;
                 window.CompletionRequested += () => { requested = true; return false; };
@@ -94,16 +102,16 @@ internal static partial class Program
                 Require(requested && !string.IsNullOrWhiteSpace(((TextBlock)window.FindName("ErrorText")).Text),
                     "Failed completion persistence must keep the tutorial open and explain the problem.");
 
-                window.Width = 340;
-                window.Height = 260;
+                var compact = new Size(230, 176);
                 for (int index = 0; index < 4; index++)
                 {
                     showPage.Invoke(window, [index]);
                     PumpTutorialNavigation();
                     Require(ReferenceEquals(frame.Content, pages[index]), "Tutorial navigation must reuse its isolated Page instances.");
-                    RenderTutorial(window, Path.Combine(output, $"tutorial-{language}-{firstRun}-{index + 1}-compact.png"));
+                    RenderTutorial(window, Path.Combine(output, $"tutorial-{language}-{firstRun}-{index + 1}-compact.png"), compact);
                     var scroll = (ScrollViewer)pages[index].FindName("PageScroll");
-                    Require(scroll.ScrollableHeight > 0, "Compact tutorial content must scroll within its Page.");
+                    Require(scroll.VerticalScrollBarVisibility == ScrollBarVisibility.Hidden, "Tutorial pages must hide the scrollbar.");
+                    Require(Math.Abs(content.ActualWidth - 340) <= 2 && scroll.ViewportHeight > 0 && scroll.ScrollableHeight > 0, "Compact tutorial content must scroll within its Page.");
                     Rect beforeFooter = TutorialBounds(navigation, content);
                     Rect beforeHeader = TutorialBounds(header, content);
                     scroll.ScrollToEnd();
@@ -115,7 +123,7 @@ internal static partial class Program
                     Require(viewport.Top >= beforeHeader.Bottom && viewport.Bottom <= beforeFooter.Top,
                         "Page scrolling must remain between the fixed shell header and footer.");
                     CheckTutorialButtons(content, previous, next, skip);
-                    RenderTutorial(window, Path.Combine(output, $"tutorial-{language}-{firstRun}-{index + 1}-compact-bottom.png"));
+                    RenderTutorial(window, Path.Combine(output, $"tutorial-{language}-{firstRun}-{index + 1}-compact-bottom.png"), compact);
                 }
                 previous.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 PumpTutorialNavigation();
@@ -152,11 +160,11 @@ internal static partial class Program
         }
     }
 
-    private static void RenderTutorial(Window window, string path)
+    private static void RenderTutorial(Window window, string path, Size? viewport = null)
     {
-        FrameworkElement content = ArrangeTutorial(window);
-        double width = Math.Max(1, window.Width - 16);
-        double height = Math.Max(1, window.Height - 40);
+        FrameworkElement content = ArrangeTutorial(window, viewport);
+        double width = viewport?.Width ?? window.Width;
+        double height = viewport?.Height ?? window.Height;
         var image = new RenderTargetBitmap((int)Math.Ceiling(width * 2), (int)Math.Ceiling(height * 2), 192, 192, PixelFormats.Pbgra32);
         var backdrop = new DrawingVisual();
         using (DrawingContext drawing = backdrop.RenderOpen())
@@ -171,12 +179,12 @@ internal static partial class Program
         encoder.Save(file);
     }
 
-    private static FrameworkElement ArrangeTutorial(Window window)
+    private static FrameworkElement ArrangeTutorial(Window window, Size? viewport = null)
     {
-        var content = (FrameworkElement)window.Content;
-        // Reserve the window's title bar and borders even though this fixture creates no HWND.
-        double width = Math.Max(1, window.Width - 16);
-        double height = Math.Max(1, window.Height - 40);
+        window.ApplyTemplate();
+        var content = (FrameworkElement)VisualTreeHelper.GetChild(window, 0);
+        double width = viewport?.Width ?? window.Width;
+        double height = viewport?.Height ?? window.Height;
         content.Measure(new Size(width, height));
         content.Arrange(new Rect(0, 0, width, height));
         content.UpdateLayout();

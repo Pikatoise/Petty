@@ -54,6 +54,117 @@
     {"id":"red-white","pattern":"mask","colors":["B8866F","8B625B","DAB099","FFF0D9","D0BFB0","8E625A"]},
     {"id":"agouti","pattern":"agouti","colors":["B3A18A","82766E","D5C4A8","F0DFC5","B9A898","5D5B63"]},
     {"id":"piebald","pattern":"piebald","colors":["8E98AC","65718A","B9C2CA","FFF1DC","C8C3BD","535F76"]}
+  ]},
+  {"id":"ragdoll","species":"cat","name":"Ragdoll","bodyX":8,"bodyY":15,"width":18,"height":9,"headX":19,"headY":10,"head":"round","ears":"semi","tail":"plume","fluffy":true,"coats":[
+    {"id":"seal-point","pattern":"point","colors":["DCD0BE","BCA797","F4E9D9","FDF5EB","DED0C3","62483E"]},
+    {"id":"blue-point","pattern":"point","colors":["D4D0CE","ABA5AF","F2EDF0","FCF7F4","DDD5DA","717789"]},
+    {"id":"chocolate-point","pattern":"point","colors":["E4D1BB","BDA58F","F6E7D0","FDF3E7","D8C2AD","967060"]},
+    {"id":"lilac-point","pattern":"point","colors":["E4DCE0","BAB0BC","F8F2F2","FFF8F6","DDD1D8","A18C9B"]},
+    {"id":"cream-lynx","pattern":"lynx","colors":["EBD9C3","C5AA92","F8EAD8","FDF4E9","E2CDB8","C38F6A"]}
+  ]},
+  {"id":"exotic","species":"cat","name":"Exotic Shorthair","bodyX":10,"bodyY":16,"width":16,"height":8,"headX":20,"headY":12,"head":"flat","ears":"small","tail":"upright","coats":[
+    {"id":"white","pattern":"solid","colors":["EAE2D8","BEB8C1","FFF4E4","FFF6E5","D4C9C7","C2B6BA"]},
+    {"id":"cream","pattern":"solid","colors":["E5CBA8","BDA184","FCE5C3","FFF0D9","D4BFA8","CBAC85"]},
+    {"id":"red-white","pattern":"bicolor","colors":["D8985D","AD704E","F1BD7E","FFF1D8","D6C2A9","AF6D40"]},
+    {"id":"black-white","pattern":"bicolor","colors":["575564","393B4D","87828D","F6EBD8","C7BEBA","3F3F51"]},
+    {"id":"shaded-silver","pattern":"shaded","colors":["CDD1D2","949EAE","EFF0E7","FFF4DF","CCD0D0","8994A5"]}
+  ]},
+  {"id":"devon-rex","species":"cat","name":"Devon Rex","bodyX":11,"bodyY":14,"width":13,"height":6,"headX":19,"headY":8,"head":"round","ears":"wide","tail":"straight","coats":[
+    {"id":"seal-point","pattern":"point","colors":["DCCCB0","BBAB98","F4E5CC","F8EFD9","C9B7A2","57454A"]},
+    {"id":"blue-point","pattern":"point","colors":["D2D3CB","ADB6B8","F2F0DE","FAF3DF","BDC7C8","68788F"]},
+    {"id":"chocolate-point","pattern":"point","colors":["E3CDAF","BDA48D","F5E8D0","FFF0D8","CEB59F","90674F"]},
+    {"id":"lilac-point","pattern":"point","colors":["DED4D5","B4A9BA","F4ECE3","FFF3E8","C5B7C4","9C91A5"]},
+    {"id":"lynx-point","pattern":"lynx","colors":["DBD4C1","B7ADA0","F5EBD6","FFF1DB","CEC0B0","787383"]}
+  ]},
+  {"id":"abyssinian","species":"cat","name":"Abyssinian","bodyX":10,"bodyY":13,"width":16,"height":7,"headX":21,"headY":8,"head":"wedge","ears":"large","tail":"upright","coats":[
+    {"id":"ruddy","pattern":"sable","colors":["AF773C","805133","D49654","F3D6A7","C3A47D","704632"]},
+    {"id":"sorrel","pattern":"sable","colors":["BA784E","88523B","DD9B62","F4DBB5","C9A683","664435"]},
+    {"id":"blue","pattern":"sable","colors":["8696AE","68778D","AFBDCE","D7DEDF","A1ADBE","66758A"]},
+    {"id":"fawn","pattern":"sable","colors":["E4C99D","BAA47C","F6E5BE","F9EED7","D6C5A8","BD9868"]},
+    {"id":"silver","pattern":"sable","colors":["E6DDD4","BBB4B5","FFF4E7","FFF7EB","D7CCBF","8F8083"]}
+  ]},
+  {"id":"siberian","species":"cat","name":"Siberian","bodyX":8,"bodyY":14,"width":18,"height":10,"headX":20,"headY":9,"head":"round","ears":"tuft","tail":"plume","fluffy":true,"coats":[
+    {"id":"brown-tabby","pattern":"tabby","colors":["AD8B60","745849","D3B581","F6E6CA","CDBBA0","4C4140"]},
+    {"id":"red-tabby-white","pattern":"tabby","colors":["D99550","AE673E","F0BB77","FFF0D8","DCC4A7","A55D36"]},
+    {"id":"black-smoke","pattern":"smoke","colors":["555464","373848","858596","D6D4CF","AAAEB7","343344"]},
+    {"id":"silver-classic","pattern":"classic","colors":["A6ACBA","6E778A","D4D7D8","F4EEDD","C5C9CE","4C5269"]},
+    {"id":"tortoiseshell","pattern":"tortie","colors":["595060","3E3949","837181","F2D8B7","B89C8D","D38B4F"]}
+  ]},
+  {"id":"american-shorthair","species":"cat","name":"American Shorthair","bodyX":9,"bodyY":15,"width":16,"height":8,"headX":20,"headY":10,"head":"round","ears":"small","tail":"straight","coats":[
+    {"id":"silver-tabby","pattern":"tabby","colors":["A7B0B6","748292","D5D8D2","F5EFDE","C4C6C3","505C70"]},
+    {"id":"blue-white","pattern":"bicolor","colors":["8694A6","5D697F","ACB7C5","F2E8D6","C9C3B9","66758A"]},
+    {"id":"cream","pattern":"solid","colors":["DEC29A","B99676","F5DEC0","FFF2DC","D6C5B0","C6A278"]},
+    {"id":"blue","pattern":"solid","colors":["8694A6","5D697F","ACB7C5","F2E8D6","C9C3B9","66758A"]},
+    {"id":"brown-spotted","pattern":"spotted","colors":["AC8B65","7E6252","D1AD7C","F4E4CA","C5B29C","53484B"]}
+  ]},
+  {"id":"russian-blue","species":"cat","name":"Russian Blue","bodyX":10,"bodyY":13,"width":15,"height":7,"headX":20,"headY":7,"head":"wedge","ears":"large","tail":"straight","coats":[
+    {"id":"blue","pattern":"solid","colors":["8696AE","68778D","AFBDCE","D7DEDF","A1ADBE","66758A"]},
+    {"id":"light-blue","pattern":"solid","colors":["A0AFC2","76879C","C0CADA","E1E6ED","B3BED0","8593A8"]},
+    {"id":"slate-blue","pattern":"solid","colors":["798DA6","566980","9DACC1","D4DBE7","9AA8BC","5D708B"]},
+    {"id":"silver-blue","pattern":"solid","colors":["8D9DB5","667891","BECCD9","E0E7EA","ABBDCC","74859A"]},
+    {"id":"deep-blue","pattern":"solid","colors":["64798F","4B5D73","879AB1","CAD6E0","92A2B8","516078"]}
+  ]},
+  {"id":"french-bulldog","species":"dog","name":"French Bulldog","bodyX":10,"bodyY":16,"width":14,"height":8,"headX":20,"headY":10,"head":"short","ears":"wide","tail":"nub","coats":[
+    {"id":"fawn","pattern":"face-mask","colors":["CFA36B","98784F","F0C787","F4E0BB","D9BB93","A06A41"]},
+    {"id":"brindle","pattern":"brindle","colors":["AF773C","805133","D49654","F3D6A7","C3A47D","704632"]},
+    {"id":"pied","pattern":"piebald","colors":["514B53","36313B","706774","E7DECD","BDB3A9","755544"]},
+    {"id":"cream","pattern":"solid","colors":["E4C99D","BAA47C","F6E5BE","F9EED7","D6C5A8","BD9868"]},
+    {"id":"fawn-white","pattern":"bicolor","colors":["CFA36B","98784F","F0C787","F4E0BB","D9BB93","A06A41"]}
+  ]},
+  {"id":"labrador-retriever","species":"dog","name":"Labrador Retriever","bodyX":8,"bodyY":13,"width":18,"height":9,"headX":18,"headY":8,"head":"muzzle","ears":"drop","tail":"straight","coats":[
+    {"id":"black","pattern":"solid","colors":["514B53","36313B","706774","E7DECD","BDB3A9","755544"]},
+    {"id":"yellow","pattern":"solid","colors":["CFA36B","98784F","F0C787","F4E0BB","D9BB93","A06A41"]},
+    {"id":"chocolate","pattern":"solid","colors":["855D4D","5C413C","AE826A","F0DBC1","C4A68B","4E3939"]},
+    {"id":"fox-red","pattern":"solid","colors":["BA784E","88523B","DD9B62","F4DBB5","C9A683","664435"]},
+    {"id":"pale-yellow","pattern":"solid","colors":["E4C99D","BAA47C","F6E5BE","F9EED7","D6C5A8","BD9868"]}
+  ]},
+  {"id":"golden-retriever","species":"dog","name":"Golden Retriever","bodyX":9,"bodyY":13,"width":17,"height":9,"headX":18,"headY":8,"head":"muzzle","ears":"drop","tail":"plume","fluffy":true,"coats":[
+    {"id":"golden","pattern":"solid","colors":["CFA36B","98784F","F0C787","F4E0BB","D9BB93","A06A41"]},
+    {"id":"light-golden","pattern":"solid","colors":["E4C99D","BAA47C","F6E5BE","F9EED7","D6C5A8","BD9868"]},
+    {"id":"dark-golden","pattern":"solid","colors":["AF773C","805133","D49654","F3D6A7","C3A47D","704632"]},
+    {"id":"cream","pattern":"solid","colors":["E6DDD4","BBB4B5","FFF4E7","FFF7EB","D7CCBF","8F8083"]},
+    {"id":"red-golden","pattern":"solid","colors":["BA784E","88523B","DD9B62","F4DBB5","C9A683","664435"]}
+  ]},
+  {"id":"german-shepherd","species":"dog","name":"German Shepherd Dog","bodyX":8,"bodyY":12,"width":18,"height":10,"headX":19,"headY":6,"head":"muzzle","ears":"large","tail":"plume","coats":[
+    {"id":"black-tan","pattern":"saddle","colors":["4D474F","322D37","685D67","D4A476","A17B56","D4A476"]},
+    {"id":"black-red","pattern":"saddle","colors":["4C444D","312C36","695A61","B67950","855436","B67950"]},
+    {"id":"sable","pattern":"sable","colors":["AF773C","805133","D49654","F3D6A7","C3A47D","704632"]},
+    {"id":"black","pattern":"solid","colors":["514B53","36313B","706774","E7DECD","BDB3A9","755544"]},
+    {"id":"bi-color","pattern":"saddle","colors":["423B45","2C2833","61535C","A36745","754735","A36745"]}
+  ]},
+  {"id":"poodle","species":"dog","name":"Poodle","bodyX":10,"bodyY":13,"width":15,"height":7,"headX":18,"headY":8,"head":"muzzle","ears":"drop","tail":"pom","fluffy":true,"coats":[
+    {"id":"white","pattern":"solid","colors":["E6DDD4","BBB4B5","FFF4E7","FFF7EB","D7CCBF","8F8083"]},
+    {"id":"black","pattern":"solid","colors":["514B53","36313B","706774","E7DECD","BDB3A9","755544"]},
+    {"id":"apricot","pattern":"solid","colors":["CFA36B","98784F","F0C787","F4E0BB","D9BB93","A06A41"]},
+    {"id":"silver","pattern":"solid","colors":["A0AFC2","76879C","C0CADA","E1E6ED","B3BED0","8593A8"]},
+    {"id":"brown","pattern":"solid","colors":["855D4D","5C413C","AE826A","F0DBC1","C4A68B","4E3939"]}
+  ]},
+  {"id":"beagle","species":"dog","name":"Beagle","bodyX":10,"bodyY":15,"width":15,"height":8,"headX":18,"headY":10,"head":"muzzle","ears":"drop","tail":"upright","coats":[
+    {"id":"tricolor","pattern":"tricolor","colors":["544751","352E39","7A6264","EEDBC4","BDADA2","C38956"]},
+    {"id":"lemon-white","pattern":"bicolor","colors":["E4C99D","BAA47C","F6E5BE","F9EED7","D6C5A8","BD9868"]},
+    {"id":"red-white","pattern":"bicolor","colors":["BA784E","88523B","DD9B62","F4DBB5","C9A683","664435"]},
+    {"id":"tan-white","pattern":"bicolor","colors":["CFA36B","98784F","F0C787","F4E0BB","D9BB93","A06A41"]},
+    {"id":"chocolate-tricolor","pattern":"tricolor","colors":["815648","5D3D37","AC7E66","F2DBC1","C3A797","BF8256"]}
+  ]},
+  {"id":"rottweiler","species":"dog","name":"Rottweiler","bodyX":8,"bodyY":13,"width":19,"height":10,"headX":18,"headY":8,"head":"muzzle","ears":"semi","tail":"straight","coats":[
+    {"id":"black-mahogany","pattern":"tan-points","colors":["4C444D","312C36","695A61","B67950","855436","B67950"]},
+    {"id":"black-rust","pattern":"tan-points","colors":["514950","352F38","71616A","CB8B52","9C603D","CB8B52"]},
+    {"id":"black-tan","pattern":"tan-points","colors":["4D474F","322D37","685D67","D4A476","A17B56","D4A476"]},
+    {"id":"deep-mahogany","pattern":"tan-points","colors":["423B45","2C2833","61535C","A36745","754735","A36745"]},
+    {"id":"warm-rust","pattern":"tan-points","colors":["5A5058","3B353F","796A72","C77D46","925033","C77D46"]}
+  ]},
+  {"id":"german-shorthaired-pointer","species":"dog","name":"German Shorthaired Pointer","bodyX":9,"bodyY":12,"width":16,"height":8,"headX":18,"headY":8,"head":"muzzle","ears":"drop","tail":"short","coats":[
+    {"id":"liver-roan","pattern":"ticked","colors":["855D4D","5C413C","AE826A","F0DBC1","C4A68B","4E3939"]},
+    {"id":"liver-white","pattern":"bicolor","colors":["855D4D","5C413C","AE826A","F0DBC1","C4A68B","4E3939"]},
+    {"id":"liver","pattern":"solid","colors":["855D4D","5C413C","AE826A","F0DBC1","C4A68B","4E3939"]},
+    {"id":"black-roan","pattern":"ticked","colors":["514B53","36313B","706774","E7DECD","BDB3A9","755544"]},
+    {"id":"black-white","pattern":"bicolor","colors":["514B53","36313B","706774","E7DECD","BDB3A9","755544"]}
+  ]},
+  {"id":"bulldog","species":"dog","name":"Bulldog","bodyX":8,"bodyY":17,"width":17,"height":7,"headX":19,"headY":11,"head":"short","ears":"semi","tail":"nub","coats":[
+    {"id":"red-white","pattern":"bicolor","colors":["BA784E","88523B","DD9B62","F4DBB5","C9A683","664435"]},
+    {"id":"brindle-white","pattern":"brindle","colors":["AF773C","805133","D49654","F3D6A7","C3A47D","704632"]},
+    {"id":"fawn","pattern":"solid","colors":["CFA36B","98784F","F0C787","F4E0BB","D9BB93","A06A41"]},
+    {"id":"white","pattern":"solid","colors":["E6DDD4","BBB4B5","FFF4E7","FFF7EB","D7CCBF","8F8083"]},
+    {"id":"fawn-mask","pattern":"face-mask","colors":["E4C99D","BAA47C","F6E5BE","F9EED7","D6C5A8","BD9868"]}
   ]}
 ]
-

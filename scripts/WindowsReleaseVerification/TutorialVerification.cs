@@ -19,7 +19,8 @@ internal static partial class Program
         {
             ("close", "closed"), ("close", "closed"), ("skip", "skipped"),
             ("resume", "skipped"), ("finish", "finished"), ("resume", "finished"),
-            ("legacy", "legacy"), ("corrupt", "corrupt"), ("replay", "replay")
+            ("legacy", "legacy"), ("corrupt", "corrupt"), ("replay", "replay"),
+            ("replace", "replacement"), ("resume", "replacement")
         })
         {
             var start = new ProcessStartInfo(Environment.ProcessPath!)
@@ -55,7 +56,7 @@ internal static partial class Program
         {
             File.WriteAllText(state, "invalid save");
         }
-        if (scenario == "replay")
+        if (scenario is "replay" or "replace")
         {
             new PetStateStore(state).Save(PetRuntime.CreateNew("TutorialCheck", PetTuning.Default, DateTimeOffset.UtcNow).ToSnapshot());
         }
@@ -116,6 +117,21 @@ internal static partial class Program
                     creator.Close();
                     return;
                 }
+                if (scenario == "replace" && !replayRequested && Get(app, "_session") is not null)
+                {
+                    replayRequested = true;
+                    Invoke(app, "ShowSettings");
+                    var settings = (SettingsWindow)Get(app, "_settings")!;
+                    app.Dispatcher.BeginInvoke(() =>
+                    {
+                        app.Dispatcher.BeginInvoke(() =>
+                        {
+                            ConfirmNewPetWindow prompt = app.Windows.OfType<ConfirmNewPetWindow>().Single();
+                            Invoke(prompt, "OnConfirm", null, new RoutedEventArgs());
+                        });
+                        ((Button)settings.FindName("NewPetButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    });
+                }
                 if (scenario == "replay" && Get(app, "_session") is { } liveSession)
                 {
                     if (!replayRequested)
@@ -162,7 +178,7 @@ internal static partial class Program
         {
             Require(sawCreator, "Creator did not follow onboarding or existing-user startup.");
             Require(sawTutorial == (scenario is "skip" or "finish"), "Incorrect onboarding eligibility.");
-            if (scenario is "skip" or "finish" or "resume")
+            if (scenario is "skip" or "finish" or "resume" or "replace")
             {
                 Require(new PreferencesStore(preferences).Load().TutorialCompleted && !File.Exists(state),
                     "Tutorial completion must persist even if creation is canceled.");

@@ -1,5 +1,6 @@
 using Petty.Core.Domain;
 using Petty.Core.Persistence;
+using Petty.Core.Runtime;
 
 namespace Petty.Tests;
 
@@ -72,6 +73,36 @@ public sealed class PetStateStoreTests : IDisposable
     }
 
     [Fact]
+    public void LegacyBondKeepsItsPointsAndStartsTrackingOnFirstLoad()
+    {
+        File.WriteAllText(_path, """
+            {
+              "schemaVersion": 1,
+              "petName": "Muffin",
+              "bond": { "points": 7, "careDay": "2026-01-02", "completedCare": 5 }
+            }
+            """);
+        var now = new DateTimeOffset(2026, 10, 27, 9, 0, 0, TimeSpan.Zero);
+        var store = new PetStateStore(_path);
+
+        var runtime = PetRuntime.Restore(store.Load().Snapshot!, PetTuning.Default, now);
+        Assert.Equal(new PetBond(7, DateOnly.FromDateTime(now.LocalDateTime), false), runtime.Snapshot.Bond);
+        store.Save(runtime.ToSnapshot());
+        Assert.Equal(PetSnapshot.CurrentSchemaVersion, store.Load().Snapshot!.SchemaVersion);
+
+        runtime = PetRuntime.Restore(store.Load().Snapshot!, PetTuning.Default, now.AddDays(1));
+        Assert.Equal(6, runtime.Snapshot.Bond.Points);
+        Assert.True(runtime.RequestPet());
+        runtime.Update(PetTuning.Default.PetDuration, now.AddDays(1));
+        store.Save(runtime.ToSnapshot());
+
+        runtime = PetRuntime.Restore(store.Load().Snapshot!, PetTuning.Default, now.AddDays(1));
+        Assert.True(runtime.RequestPet());
+        runtime.Update(PetTuning.Default.PetDuration, now.AddDays(1));
+        Assert.Equal(7, runtime.Snapshot.Bond.Points);
+    }
+
+    [Fact]
     public void SaveLeavesNoTemporaryFile()
     {
         var store = new PetStateStore(_path);
@@ -79,6 +110,31 @@ public sealed class PetStateStoreTests : IDisposable
 
         Assert.True(File.Exists(_path));
         Assert.False(File.Exists(_path + PetStateStore.TempSuffix));
+    }
+
+    [Fact]
+    public void ReplacementRemovesEveryStateCopy()
+    {
+        var store = new PetStateStore(_path);
+        store.Save(Sample("Old"));
+        store.Save(Sample("Current"));
+        File.WriteAllText(_path + PetStateStore.TempSuffix, "interrupted");
+        store.DeleteForReplacement();
+        Assert.Equal(LoadStatus.Missing, store.Load().Status);
+        Assert.False(File.Exists(_path + PetStateStore.TempSuffix));
+        store.Save(Sample("New"));
+        Assert.False(File.Exists(store.BackupPath));
+    }
+
+    [Fact]
+    public void ReplacementRejectsNewerBackup()
+    {
+        var store = new PetStateStore(_path);
+        store.Save(Sample("Current"));
+        File.WriteAllText(store.BackupPath, "{\"schemaVersion\":999}");
+        Assert.Throws<InvalidOperationException>(store.DeleteForReplacement);
+        Assert.True(File.Exists(store.BackupPath));
+        Assert.Equal("Current", store.Load().Snapshot!.PetName);
     }
 
     [Fact]

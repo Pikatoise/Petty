@@ -2,170 +2,174 @@
     x:Class="Petty.App.Views.CreationWizardWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="{DynamicResource NewPetTitle}"
-    Width="560"
+    Title="{DynamicResource PocketFirstPet}"
+    Width="390"
     SizeToContent="Height"
     ResizeMode="NoResize"
     WindowStartupLocation="CenterScreen"
-    Background="{StaticResource CozyBackground}"
-    Foreground="{StaticResource CozyText}"
-    FontFamily="Segoe UI">
+    Style="{StaticResource PocketWindow}"
+    Tag="Creator"
+    Foreground="{StaticResource PocketText}"
+    FontFamily="{StaticResource PocketFont}">
     <Window.Resources>
-        <ResourceDictionary Source="../Resources/CozyControls.xaml" />
+        <ResourceDictionary Source="../Resources/PocketControls.xaml" />
     </Window.Resources>
     <ScrollViewer
-        VerticalScrollBarVisibility="Auto"
+        Style="{StaticResource PocketViewport}"
+        VerticalScrollBarVisibility="Hidden"
         HorizontalScrollBarVisibility="Disabled"
-        Background="{StaticResource CozyBackground}">
-        <Grid x:Name="LayoutGrid" Margin="24">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="192" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
+        Background="{StaticResource PocketBackground}">
+        <StackPanel Margin="18,10,18,4">
             <Border
                 x:Name="PreviewBorder"
-                Background="{StaticResource CozySurface}"
-                BorderBrush="{StaticResource CozyEdge}"
-                BorderThickness="1"
-                CornerRadius="14">
-                <StackPanel VerticalAlignment="Center">
-                    <Image
-                        x:Name="PreviewImage"
-                        Width="192"
-                        Height="192"
-                        Stretch="Uniform"
-                        RenderOptions.BitmapScalingMode="NearestNeighbor"
-                        RenderOptions.EdgeMode="Aliased" />
-                    <Grid Margin="12,8,12,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="36" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="36" />
-                        </Grid.ColumnDefinitions>
-                        <Button
-                            x:Name="PreviousCoatButton"
-                            Content="←"
-                            Style="{StaticResource CozyButton}"
-                            Padding="0"
-                            MinWidth="0"
-                            Width="36"
-                            Height="32"
-                            FontSize="18"
-                            IsEnabled="False"
-                            Click="OnPreviousCoat"
-                            ToolTip="{DynamicResource PreviousCoat}"
-                            AutomationProperties.Name="{DynamicResource PreviousCoat}" />
-                        <TextBlock
-                            x:Name="CoatPositionText"
-                            Grid.Column="1"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Foreground="{StaticResource CozyMuted}" />
-                        <Button
-                            x:Name="NextCoatButton"
-                            Grid.Column="2"
-                            Content="→"
-                            Style="{StaticResource CozyButton}"
-                            Padding="0"
-                            MinWidth="0"
-                            Width="36"
-                            Height="32"
-                            FontSize="18"
-                            IsEnabled="False"
-                            Click="OnNextCoat"
-                            ToolTip="{DynamicResource NextCoat}"
-                            AutomationProperties.Name="{DynamicResource NextCoat}" />
+                BorderThickness="5"
+                CornerRadius="8,8,18,8"
+                Style="{StaticResource PocketScreen}"
+                Padding="8">
+                <StackPanel>
+                    <Grid ClipToBounds="True">
+                        <Border
+                            Height="4"
+                            Background="#879766"
+                            VerticalAlignment="Bottom"
+                            Margin="6,0,6,18" />
+                        <Path Fill="#F8F6D0" Data="M10 26H20V19H40V26H50V34H10Z M210 14H230V19H240V24H210Z" />
+                        <Image
+                            x:Name="PreviewImage"
+                            Width="124"
+                            Height="124"
+                            RenderOptions.BitmapScalingMode="NearestNeighbor" />
                     </Grid>
+                    <TextBlock
+                        x:Name="LiveName"
+                        TextAlignment="Left"
+                        FontSize="24"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        x:Name="Description"
+                        MinHeight="40"
+                        TextWrapping="Wrap"
+                        Margin="0,5"
+                        FontSize="16" />
                 </StackPanel>
             </Border>
-
-            <StackPanel
-                x:Name="FormPanel"
-                Grid.Column="1"
-                Margin="22,0,0,0">
-                <TextBlock
-                    x:Name="HeaderText"
-                    Text="{DynamicResource Welcome}"
-                    TextWrapping="Wrap"
-                    FontSize="22"
-                    FontWeight="SemiBold" />
-                <TextBlock
-                    Text="{DynamicResource WizardDescription}"
-                    Foreground="{StaticResource CozyMuted}"
-                    Margin="0,2,0,12"
-                    TextWrapping="Wrap" />
-
-                <TextBlock Text="{DynamicResource SpeciesLabel}" FontWeight="SemiBold" />
-                <ComboBox
-                    x:Name="SpeciesSelector"
-                    Style="{StaticResource CozySelection}"
-                    DisplayMemberPath="Label"
-                    SelectionChanged="OnSpeciesChanged"
-                    Margin="0,4,0,8" />
-                <TextBlock Text="{DynamicResource BreedLabel}" FontWeight="SemiBold" />
-                <ComboBox
-                    x:Name="BreedSelector"
-                    Style="{StaticResource CozySelection}"
-                    SelectionChanged="OnBreedChanged"
-                    DisplayMemberPath="Label"
-                    Margin="0,4,0,0" />
-
-                <TextBlock
-                    Text="{DynamicResource NameLabel}"
-                    Margin="0,14,0,4"
-                    FontWeight="SemiBold" />
-                <TextBox
-                    x:Name="NameBox"
-                    Style="{StaticResource CozyInput}"
-                    MaxLength="24" />
+            <StackPanel Margin="0,12,0,0">
+                <UniformGrid Columns="3" x:Name="Slots">
+                    <RadioButton
+                        x:Name="SpeciesSlot"
+                        Content="{DynamicResource SpeciesLabel}"
+                        Style="{StaticResource PocketSlot}"
+                        Checked="OnSlot" />
+                    <RadioButton
+                        x:Name="BreedSlot"
+                        Content="{DynamicResource PocketBreed}"
+                        Style="{StaticResource PocketSlot}"
+                        Checked="OnSlot" />
+                    <RadioButton
+                        x:Name="CoatSlot"
+                        Content="{DynamicResource PocketCoat}"
+                        Style="{StaticResource PocketSlot}"
+                        Checked="OnSlot" />
+                </UniformGrid>
+                <Border MinHeight="46" Margin="0,8,0,0">
+                    <DockPanel>
+                        <Button
+                            DockPanel.Dock="Left"
+                            x:Name="PreviousCoatButton"
+                            Style="{StaticResource PocketRocker}"
+                            Padding="5"
+                            Width="36"
+                            Height="36"
+                            MinHeight="0"
+                            VerticalAlignment="Center"
+                            Background="#55475F"
+                            Click="OnPreviousCoat"
+                            AutomationProperties.Name="{DynamicResource PocketPrevious}">
+                            <Rectangle
+                                Width="24"
+                                Height="24"
+                                Fill="White">
+                                <Rectangle.OpacityMask>
+                                    <ImageBrush ImageSource="/Petty;component/Resources/Icons/arrow-left.png" />
+                                </Rectangle.OpacityMask>
+                            </Rectangle>
+                        </Button>
+                        <Button
+                            DockPanel.Dock="Right"
+                            x:Name="NextCoatButton"
+                            Style="{StaticResource PocketRocker}"
+                            Padding="5"
+                            Width="36"
+                            Height="36"
+                            MinHeight="0"
+                            VerticalAlignment="Center"
+                            Background="#55475F"
+                            Click="OnNextCoat"
+                            AutomationProperties.Name="{DynamicResource PocketNext}">
+                            <Rectangle
+                                Width="24"
+                                Height="24"
+                                Fill="White">
+                                <Rectangle.OpacityMask>
+                                    <ImageBrush ImageSource="/Petty;component/Resources/Icons/arrow-right.png" />
+                                </Rectangle.OpacityMask>
+                            </Rectangle>
+                        </Button>
+                        <TextBlock
+                            x:Name="CurrentValue"
+                            Foreground="{StaticResource PocketText}"
+                            TextWrapping="Wrap"
+                            VerticalAlignment="Center"
+                            TextAlignment="Center"
+                            AutomationProperties.LiveSetting="Polite" />
+                    </DockPanel>
+                </Border>
+                <DockPanel Margin="0,10,0,10">
+                    <TextBlock
+                        Text="{DynamicResource NameLabel}"
+                        VerticalAlignment="Center"
+                        Margin="0,0,10,0" />
+                    <TextBox
+                        x:Name="NameBox"
+                        Style="{StaticResource PocketInput}"
+                        MaxLength="24"
+                        TextChanged="OnNameEdited" />
+                </DockPanel>
                 <TextBlock
                     x:Name="ErrorText"
-                    Foreground="#B00020"
+                    Style="{StaticResource PocketNotice}"
+                    Foreground="#642337"
                     TextWrapping="Wrap"
                     MinHeight="18"
                     Margin="0,3,0,0" />
 
-                <Border
-                    x:Name="WarningBorder"
-                    Visibility="Collapsed"
-                    Background="#FFF4CE"
-                    Padding="8"
-                    Margin="0,4,0,0"
-                    CornerRadius="8">
-                    <TextBlock
-                        x:Name="WarningText"
-                        TextWrapping="Wrap"
-                        FontSize="12" />
-                </Border>
+                <TextBlock x:Name="WarningText" Style="{StaticResource PocketNotice}" />
 
-                <WrapPanel HorizontalAlignment="Right">
+                <WrapPanel HorizontalAlignment="Center">
                     <Button
                         x:Name="CancelButton"
-                        Content="{DynamicResource Quit}"
-                        Style="{StaticResource CozyButton}"
+                        Content="{DynamicResource Cancel}"
+                        Background="Transparent"
+                        Style="{StaticResource PocketButton}"
                         Click="OnCancel"
                         Margin="0,0,8,0"
                         HorizontalAlignment="Left" />
                     <Button
                         x:Name="CreateButton"
-                        Content="{DynamicResource CreatePet}"
-                        Style="{StaticResource CozyPrimaryButton}"
+                        Style="{StaticResource PocketPrimaryButton}"
                         Click="OnCreate"
                         IsDefault="True"
                         HorizontalAlignment="Right">
-                        <Button.Resources>
-                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#BF6242" />
-                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#873B26" />
-                            <SolidColorBrush x:Key="ButtonForegroundPressed" Color="White" />
-                        </Button.Resources>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{DynamicResource CreatePet}" VerticalAlignment="Center" />
+                            <Image
+                                Width="20"
+                                Margin="8,0,0,0"
+                                Source="/Petty;component/Resources/Icons/check.png" />
+                        </StackPanel>
                     </Button>
                 </WrapPanel>
             </StackPanel>
-        </Grid>
+        </StackPanel>
     </ScrollViewer>
 </Window>
