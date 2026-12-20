@@ -1,6 +1,7 @@
 <p align="center"><strong>English</strong> | <a href="README.ru.md">Русский</a></p>
 <h1 align="center"><img src="assets/sprites/tray-cat.png" width="48" alt=""> Petty</h1>
-<p align="center">A pixel-art pet that lives on your Windows desktop.</p>
+<p align="center">A free, open-source desktop pet for Windows 11. Raise a pixel-art cat or dog offline.</p>
+<p align="center"><a href="https://pikatoise.github.io/Petty/">Petty website</a> · <a href="#faq">FAQ</a></p>
 <p align="center"><a href="https://github.com/Pikatoise/Petty/releases/latest/download/Petty.exe"><img src="https://img.shields.io/badge/Download-Petty.exe-644780?style=for-the-badge" alt="Download Petty.exe"></a></p>
 <p align="center">
   <a href="https://github.com/Pikatoise/Petty/releases/latest"><img src="https://img.shields.io/github/v/release/Pikatoise/Petty?style=flat-square" alt="Latest release"></a>
@@ -18,7 +19,7 @@
 
 ## Overview
 
-Petty keeps one cat or dog on your primary monitor. It walks and rests behind ordinary windows, while a tray menu gives you access to settings. You can raise your pet offline or connect to a compatible Petty server for friends and letters.
+Petty keeps one cat or dog on your primary monitor. It walks and rests behind ordinary windows, while a tray menu gives you access to settings. Care works offline. When you and a friend connect to the same compatible Petty server, their pet can visit your desktop to deliver a letter.
 
 ## Features
 
@@ -123,6 +124,14 @@ Exit any running Petty through its tray icon before launching the build. Petty a
 - To uninstall, disable autostart in Settings, exit Petty and delete the executable. Deleting the save folder removes your local pet and preferences. Server data remains on the server.
 
 </details>
+
+## FAQ
+
+**Do I need to install Petty?** Run the single `Petty.exe` file after installing the .NET 10 Desktop Runtime x64. See the [Windows setup guide](https://pikatoise.github.io/Petty/download/).
+
+**Do I need an account?** Only for [friends and letters](https://pikatoise.github.io/Petty/friends/). Feeding, playing and building a bond work offline.
+
+**Where is my pet saved?** The default folder is `%LOCALAPPDATA%\Petty`. Keep it when updating the executable.
 
 ## Documentation
 

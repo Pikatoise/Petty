@@ -1,0 +1,90 @@
+* { box-sizing: border-box }
+body {
+    margin: auto;
+    padding: 0 5%;
+    max-width: 1320px;
+    background: #fffaf0;
+    color: #30243e;
+    font: 18px/1.55 "Segoe UI", sans-serif;
+}
+a { color: inherit; text-underline-offset: 4px }
+a:hover, [aria-current] { color: #7238aa; text-decoration: underline }
+header, nav, footer, .logo { display: flex; align-items: center; gap: 1.6em }
+header, footer { padding: 26px 0; font-size: 16px; font-weight: 650 }
+header { justify-content: space-between }
+header a, .button, .tiles a { text-decoration: none }
+.logo { gap: 10px; font-size: 29px; font-weight: 900; letter-spacing: -1px }
+img { max-width: 100% }
+.logo img, .scene img, .tiles img, figure img { image-rendering: pixelated }
+footer { margin-top: 60px; border-top: 2px solid; flex-wrap: wrap }
+footer a:first-child { margin-right: auto }
+.hero, .tiles a {
+    border: 3px solid;
+    border-radius: 22px;
+    box-shadow: 0 5px #30243e;
+    overflow: hidden;
+}
+.hero { display: grid; grid-template-columns: 55% 45%; background: #e5d6ff }
+.hero > div:first-child { padding: clamp(24px, 4vw, 62px); padding-right: 0 }
+small, aside { font: bold 14px/1.6 Consolas, monospace }
+aside { margin-top: 16px }
+h1, h2 { letter-spacing: -.045em; line-height: 1.04; text-wrap: balance }
+h1 { font-size: clamp(40px, 5vw, 72px); margin: 20px 0 }
+h2 { font-size: clamp(28px, 3vw, 44px); margin: 1.5em 0 .4em }
+p { max-width: 68ch; margin: 1em 0 1.5em }
+.button {
+    display: inline-block;
+    font-weight: bold;
+    background: #ffdc71;
+    padding: 12px 20px;
+    border: 2px solid;
+    border-radius: 12px;
+    box-shadow: 0 4px #30243e;
+    margin: 0 16px 12px 0;
+}
+.button:hover, .tiles a:hover { transform: translateY(-2px); color: inherit; background: #ffecad }
+.scene { position: relative; overflow: hidden; container-type: inline-size }
+.scene i, .pair, .ground { position: absolute }
+.sun { top: 13%; right: 14%; width: 23%; aspect-ratio: 1; background: #ffdf82; border-radius: 50%; box-shadow: 0 0 0 12px #ffefb94d }
+.cloud { background: #fffaf0; width: 32%; height: 4%; top: 24%; left: 10%; box-shadow: 0 6px #d5bff1 }
+.cloud:before, .cloud:after { content: ""; position: absolute; width: 50%; height: 100%; bottom: 100%; left: 18%; background: inherit }
+.cloud:after { width: 24%; left: 30%; bottom: 200% }
+.small { top: 39%; left: 74%; transform: scale(.65) }
+.hill { width: 95%; height: 48%; bottom: -12%; left: 4%; background: #c2aadf; border-radius: 100% 100% 0 0 }
+.right { left: 51%; bottom: -3%; background: #b09bce }
+.ground {
+    bottom: 0; width: 100%; height: 17%;
+    background: repeating-linear-gradient(90deg, #b4cb73 0 12px, #cce58c 12px 30px) top/100% 10px no-repeat, #a1be70;
+    border-top: 10px solid #dced99;
+}
+.scene:after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,#e5d6ff,transparent 20%) }
+.pair { width: 92%; left: 6%; bottom: 16%; display: flex; z-index: 1 }
+.pair img { width: 50% }
+.pair img:last-child { transform: scaleX(-1) }
+.pair span { position: absolute; left: 46%; bottom: 65%; color: #e7496b; font-size: 10cqw; text-shadow: 0 4px #82344e }
+summary { cursor: pointer; font-weight: 600 }
+.demo { width: 100%; margin: 16px 0; border-radius: 12px }
+.tiles, .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px }
+.tiles a { background: #e0eebc; padding: 22px; font-weight: bold }
+.tiles a:nth-child(2) { background: #ffdfc1 }
+.tiles a:nth-child(3) { background: #e5d6ff }
+.tiles img { display: block; width: 100px; margin-bottom: 12px }
+article { max-width: 810px; margin: 50px auto; overflow-wrap: anywhere }
+article h2 { font-size: 29px }
+article p, li { font-size: 20px }
+li { margin-bottom: 14px }
+pre { white-space: pre-wrap; background: #30243e; color: white; padding: 20px; border-radius: 12px }
+.shot { width: min(100%, 560px); display: block }
+figure { margin: 0; text-align: center; font-weight: 600 }
+@media (max-width: 900px) {
+    header, nav { flex-wrap: wrap; gap: 14px }
+    nav { order: 3; width: 100%; font-size: 14px; gap: 8px; justify-content: space-between }
+    .hero, .tiles { grid-template-columns: 1fr }
+    .hero > div:first-child { padding: 24px }
+    .button + a { display: inline-block }
+    .scene { height: min(57vw, 350px); grid-row: 1 }
+    .scene:after { display: none }
+    .pair { width: min(78%, 380px); left: 50%; transform: translateX(-50%) }
+    .gallery { grid-template-columns: repeat(2, 1fr); font-size: 15px }
+    footer { gap: 14px }
+}

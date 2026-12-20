@@ -1,6 +1,7 @@
 <p align="center"><a href="README.md">English</a> | <strong>Русский</strong></p>
 <h1 align="center"><img src="assets/sprites/tray-cat.png" width="48" alt=""> Petty</h1>
-<p align="center">Пиксельный питомец, который живёт на рабочем столе Windows.</p>
+<p align="center">Бесплатный питомец для рабочего стола Windows 11 с открытым исходным кодом. Растите пиксельного кота или пса офлайн.</p>
+<p align="center"><a href="https://pikatoise.github.io/Petty/ru/">Сайт Petty</a> · <a href="#частые-вопросы">Частые вопросы</a></p>
 <p align="center"><a href="https://github.com/Pikatoise/Petty/releases/latest/download/Petty.exe"><img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-Petty.exe-644780?style=for-the-badge" alt="Скачать Petty.exe"></a></p>
 <p align="center">
   <a href="https://github.com/Pikatoise/Petty/releases/latest"><img src="https://img.shields.io/github/v/release/Pikatoise/Petty?style=flat-square" alt="Последний релиз"></a>
@@ -18,7 +19,7 @@
 
 ## О проекте
 
-В Petty один кот или пёс живёт на основном мониторе. Он гуляет и отдыхает позади обычных окон, а настройки открываются через значок в трее. За питомцем можно ухаживать офлайн, а совместимый сервер Petty добавляет друзей и письма.
+В Petty один кот или пёс живёт на основном мониторе. Он гуляет и отдыхает позади обычных окон, а настройки открываются через значок в трее. За питомцем можно ухаживать офлайн. Если вы с другом подключитесь к одному совместимому серверу Petty, его питомец сможет прийти на ваш рабочий стол с письмом.
 
 ## Возможности
 
@@ -123,6 +124,14 @@ dotnet run --project src/Petty.App -c Release --no-build
 - Для удаления отключите автозапуск в настройках, выйдите из Petty и удалите EXE. Удаление папки сохранений удалит локального питомца и настройки. Серверные данные останутся на сервере.
 
 </details>
+
+## Частые вопросы
+
+**Нужно ли устанавливать Petty?** Установите .NET 10 Desktop Runtime x64 и запустите один файл `Petty.exe`. Подробнее в [инструкции для Windows](https://pikatoise.github.io/Petty/ru/download/).
+
+**Нужен ли аккаунт?** Только для [друзей и писем](https://pikatoise.github.io/Petty/ru/friends/). Кормить питомца, играть с ним и укреплять привязанность можно офлайн.
+
+**Где хранится сохранение?** По умолчанию в папке `%LOCALAPPDATA%\Petty`. Оставьте её на месте при обновлении программы.
 
 ## Документация
 
