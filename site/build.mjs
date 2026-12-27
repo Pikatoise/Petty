@@ -78,6 +78,7 @@ for (const lang of ['en', 'ru']) {
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/Petty/icon.png">
     <link rel="stylesheet" href="/Petty/style.css">
+    <script async data-project="94cde1224dc1f413" referrerpolicy="no-referrer" src="https://functions.yandexcloud.net/d4ek82u5jhlro2fc9mns?tracker=1"></script>
     ${path ? '' : `<script type="application/ld+json">${JSON.stringify({ ...app, description })}</script>`}
 </head>
 <body>
